@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오타 탐정 · 꽃마을 맞춤법 사건 수첩</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFF6E9; --paper-deep:#FBE9CC;
+    --ink:#3A2E2A; --ink-soft:#7A6A60;
+    --leaf:#3E9B5F; --leaf-deep:#2F7F4B;
+    --coral:#FF6B5A; --coral-deep:#E84C3B;
+    --sun:#FFC34D; --sky:#7CC4E8; --line:#E7D3B0;
+    --shadow: 0 6px 0 rgba(58,46,42,.14), 0 14px 30px rgba(58,46,42,.12);
+    --display:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    --hand:'Gaegu','Apple SD Gothic Neo','Malgun Gothic',cursive;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--display); color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, #FFFCF4 0 40%, transparent 41%),
+      radial-gradient(circle at 88% 82%, #FFFCF4 0 40%, transparent 41%),
+      var(--paper);
+    min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    padding:18px; overflow-x:hidden;
+  }
+  .stage{width:100%; max-width:560px; position:relative;}
+  .screen{display:none;}
+  .screen.active{display:block; animation:fadeUp .4s ease both;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+  .card{
+    background:var(--paper); border:3px solid var(--ink); border-radius:22px;
+    box-shadow:var(--shadow); padding:26px 22px 24px; position:relative; overflow:hidden;
+  }
+
+  /* ---------- 타이틀 ---------- */
+  .badge-maker{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--leaf); color:#fff; font-family:var(--hand); font-weight:700; font-size:1.05rem;
+    padding:7px 16px; border-radius:999px; border:2px solid var(--leaf-deep);
+    box-shadow:0 3px 0 var(--leaf-deep); margin-bottom:18px;
+  }
+  .glass{font-size:64px; line-height:1; display:inline-block; filter:drop-shadow(0 6px 0 rgba(58,46,42,.12)); animation:float 3.2s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-6deg);}50%{transform:translateY(-10px) rotate(4deg);}}
+  .title{font-family:var(--display); font-size:clamp(2.6rem,11vw,3.4rem); margin:6px 0 2px; letter-spacing:1px; line-height:1.05;}
+  .title .t-ota{color:var(--coral);} .title .t-det{color:var(--leaf);}
+  .subtitle{font-family:var(--hand); font-weight:700; font-size:1.25rem; color:var(--ink-soft); margin:2px 0 18px;}
+  .how{
+    text-align:left; font-family:var(--hand); font-weight:400; font-size:1.15rem; color:var(--ink);
+    background:#FFFCF4; border:2px dashed var(--line); border-radius:16px; padding:14px 16px; margin:0 0 20px; line-height:1.5;
+  }
+  .how b{color:var(--coral-deep);}
+  .how ol{margin:8px 0 0; padding-left:22px;} .how li{margin:4px 0;}
+  .flowers{font-size:22px; letter-spacing:2px; margin-top:10px; text-align:center;}
+
+  /* ---------- 버튼 ---------- */
+  .btn{
+    font-family:var(--display); font-size:1.45rem; color:#fff; background:var(--coral);
+    border:3px solid var(--coral-deep); border-radius:16px; padding:14px 26px; cursor:pointer;
+    box-shadow:0 5px 0 var(--coral-deep); transition:transform .08s ease, box-shadow .08s ease, filter .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:hover{filter:brightness(1.04);}
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 var(--coral-deep);}
+  .btn.leaf{background:var(--leaf); border-color:var(--leaf-deep); box-shadow:0 5px 0 var(--leaf-deep);}
+  .btn.leaf:active{box-shadow:0 1px 0 var(--leaf-deep);}
+  .btn:focus-visible{outline:4px solid var(--sun); outline-offset:3px;}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .rank-chip{
+    display:inline-flex; align-items:center; gap:6px; background:var(--sun); color:var(--ink);
+    border:2px solid #E0A52F; border-radius:999px; padding:5px 12px; font-size:1rem; box-shadow:0 3px 0 #E0A52F;
+  }
+  .hud-spacer{flex:1;}
+  .stat{background:#FFFCF4; border:2px solid var(--line); border-radius:12px; padding:5px 11px; font-size:1rem; display:inline-flex; align-items:center; gap:5px;}
+  .stat .num{color:var(--leaf-deep);}
+  .iconbtn{background:#FFFCF4; border:2px solid var(--line); border-radius:12px; width:42px; height:38px; font-size:1.1rem; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .iconbtn:active{transform:translateY(2px);}
+  .progress{height:12px; background:var(--paper-deep); border:2px solid var(--ink); border-radius:999px; overflow:hidden; margin:0 0 18px;}
+  .progress > i{display:block; height:100%; width:0%; background:repeating-linear-gradient(45deg,var(--leaf) 0 10px,var(--leaf-deep) 10px 20px); transition:width .35s ease;}
+
+  /* ---------- 사건 ---------- */
+  .case-label{font-family:var(--hand); font-weight:700; color:var(--coral-deep); font-size:1.05rem; margin:0 0 4px;}
+  .instruct{font-size:1.15rem; margin:0 0 18px; line-height:1.35;}
+  .sentence{
+    display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; justify-content:center;
+    background:#FFFCF4; border:2px dashed var(--line); border-radius:18px; padding:26px 16px; min-height:120px; margin-bottom:8px;
+  }
+  .word{
+    position:relative; font-family:var(--display); font-size:clamp(1.5rem,6.5vw,2rem); color:var(--ink);
+    background:#fff; border:2.5px solid var(--line); border-radius:14px; padding:10px 16px; min-height:54px; cursor:pointer;
+    transition:transform .1s ease, box-shadow .1s ease, background .15s ease; box-shadow:0 3px 0 var(--line);
+    -webkit-tap-highlight-color:transparent; user-select:none;
+  }
+  .word:hover{transform:translateY(-3px); box-shadow:0 6px 0 var(--line); background:#FFF9EC;}
+  .word:active{transform:translateY(1px); box-shadow:0 2px 0 var(--line);}
+  .word:focus-visible{outline:4px solid var(--sky); outline-offset:2px;}
+  .word.shake{animation:shake .42s; border-color:var(--ink-soft);}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px) rotate(-3deg);}40%{transform:translateX(7px) rotate(3deg);}60%{transform:translateX(-5px) rotate(-2deg);}80%{transform:translateX(5px) rotate(2deg);}}
+  .word.hint{animation:hintpulse 1s ease-in-out infinite;}
+  @keyframes hintpulse{0%,100%{box-shadow:0 3px 0 var(--line);}50%{box-shadow:0 0 0 5px rgba(255,195,77,.65), 0 3px 0 var(--line); border-color:var(--sun);}}
+  .word.suspect{background:#FFF1EE; border-color:var(--coral); color:var(--coral-deep); animation:suspectPulse 1s ease-in-out infinite;}
+  @keyframes suspectPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,90,.5),0 3px 0 var(--line);}50%{box-shadow:0 0 0 6px rgba(255,107,90,.25),0 3px 0 var(--line);}}
+  .word.locked{cursor:default;}
+  .word.locked:hover{transform:none; box-shadow:0 3px 0 var(--line);}
+  .word.fixed{background:#EFFAF0; border-color:var(--leaf); color:var(--leaf-deep); animation:none;}
+  .word .circle{position:absolute; inset:-12% -10%; width:120%; height:124%; pointer-events:none; transform:rotate(-3deg);}
+  .word .circle path{fill:none; stroke:var(--leaf); stroke-width:5; stroke-linecap:round; stroke-dasharray:560; stroke-dashoffset:560; animation:draw .55s ease forwards;}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  .stamp{
+    position:absolute; top:-16px; right:-12px; font-family:var(--display); font-size:.95rem; color:#fff;
+    background:var(--leaf); border:2px solid var(--leaf-deep); padding:4px 10px; border-radius:10px;
+    transform:rotate(8deg) scale(0); box-shadow:0 3px 0 var(--leaf-deep); animation:pop .4s .3s cubic-bezier(.2,1.6,.4,1) forwards; z-index:3;
+  }
+  .stamp.reveal{background:var(--sun); border-color:#E0A52F; color:var(--ink); box-shadow:0 3px 0 #E0A52F;}
+  @keyframes pop{to{transform:rotate(8deg) scale(1);}}
+
+  /* ---------- 타자 입력 영역 ---------- */
+  .verdict{margin-top:16px; min-height:10px;}
+  .type-area{
+    background:#FFFBEF; border:2px solid var(--line); border-left:8px solid var(--coral);
+    border-radius:14px; padding:14px 16px; animation:fadeUp .3s ease both;
+  }
+  .type-area .head{font-family:var(--hand); font-weight:700; color:var(--coral-deep); font-size:1.2rem; margin-bottom:8px; display:flex; align-items:center; gap:6px;}
+  .fix-word{
+    display:inline-block; font-family:var(--display); font-size:1.5rem; color:var(--coral-deep);
+    background:#fff; border:2px dashed var(--coral); border-radius:10px; padding:6px 14px; margin:2px 0 12px;
+  }
+  .fix-label{font-family:var(--hand); font-weight:400; color:var(--ink-soft); font-size:1rem; margin-bottom:8px;}
+  .type-row{display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;}
+  .type-input{
+    flex:1; min-width:140px; font-family:var(--display); font-size:1.5rem; text-align:center; color:var(--ink);
+    background:#fff; border:3px solid var(--ink); border-radius:14px; padding:10px 12px; outline:none;
+  }
+  .type-input:focus{border-color:var(--leaf); box-shadow:0 0 0 4px rgba(62,155,95,.18);}
+  .type-input.bad{animation:shake .42s; border-color:var(--coral);}
+  .btn-check{font-family:var(--display); font-size:1.35rem; color:#fff; background:var(--leaf); border:3px solid var(--leaf-deep); border-radius:14px; padding:10px 22px; cursor:pointer; box-shadow:0 4px 0 var(--leaf-deep); -webkit-tap-highlight-color:transparent;}
+  .btn-check:active{transform:translateY(3px); box-shadow:0 1px 0 var(--leaf-deep);}
+  .hearts{font-size:1.4rem; letter-spacing:3px; margin-top:10px;}
+  .type-msg{font-family:var(--hand); font-weight:700; font-size:1.1rem; margin-top:10px; min-height:1em;}
+  .type-msg.miss{color:#C9881C;}
+
+  /* ---------- 결과 메모 ---------- */
+  .note{
+    font-family:var(--hand); font-weight:700; background:#FFFBEF; border:2px solid var(--line);
+    border-left:8px solid var(--leaf); border-radius:14px; padding:14px 16px; text-align:left; animation:fadeUp .35s ease both;
+  }
+  .note.reveal{border-left-color:var(--sun);}
+  .note .verdict-head{font-size:1.2rem; color:var(--leaf-deep); margin-bottom:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .note.reveal .verdict-head{color:#C9881C;}
+  .note .fix{font-size:1.15rem; color:var(--ink); font-weight:400; line-height:1.5;}
+  .note .fix .wrong{color:var(--coral-deep); text-decoration:line-through;}
+  .note .fix .right{color:var(--leaf-deep); font-weight:700;}
+  .next-wrap{display:flex; justify-content:center; margin-top:18px;}
+
+  /* ---------- 결과 화면 ---------- */
+  .result-emoji{font-size:64px; line-height:1; margin-bottom:4px;}
+  .result-rank{font-family:var(--display); font-size:clamp(2rem,9vw,2.6rem); color:var(--leaf); margin:2px 0 6px;}
+  .result-msg{font-family:var(--hand); font-weight:700; font-size:1.3rem; color:var(--ink-soft); margin-bottom:18px;}
+  .score-board{display:flex; gap:12px; justify-content:center; margin-bottom:22px; flex-wrap:wrap;}
+  .score-cell{background:#FFFCF4; border:2.5px solid var(--ink); border-radius:16px; padding:14px 20px; min-width:120px; box-shadow:0 4px 0 rgba(58,46,42,.14);}
+  .score-cell .k{font-family:var(--hand); font-weight:700; color:var(--ink-soft); font-size:1rem;}
+  .score-cell .v{font-family:var(--display); font-size:2rem; color:var(--coral);}
+  .score-cell.green .v{color:var(--leaf-deep);}
+
+  /* ---------- 화려한 정답 효과 ---------- */
+  .fx{position:fixed; pointer-events:none; z-index:60; will-change:transform,opacity; font-size:26px;}
+  .gold-flash{position:absolute; inset:0; pointer-events:none; z-index:5; border-radius:22px;
+    background:radial-gradient(circle at center, rgba(255,221,128,.85), rgba(255,221,128,0) 60%); opacity:0;}
+  .gold-flash.go{animation:goldflash .7s ease forwards;}
+  @keyframes goldflash{0%{opacity:0;}25%{opacity:1;}100%{opacity:0;}}
+  .win-banner{
+    position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(0); z-index:70; pointer-events:none; text-align:center;
+  }
+  .win-banner .rays{position:absolute; left:50%; top:50%; width:300px; height:300px; transform:translate(-50%,-50%);
+    background:conic-gradient(from 0deg, rgba(255,195,77,.0) 0 8deg, rgba(255,195,77,.55) 8deg 16deg);
+    border-radius:50%; filter:blur(1px); animation:spin 2.2s linear infinite;}
+  @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+  .win-banner .txt{position:relative; font-family:var(--display); font-size:3.4rem; color:#fff;
+    -webkit-text-stroke:3px var(--coral-deep); text-shadow:0 5px 0 var(--coral-deep);}
+  .win-banner.go{animation:bannerPop 1.25s cubic-bezier(.2,1.5,.35,1) forwards;}
+  @keyframes bannerPop{0%{transform:translate(-50%,-50%) scale(0) rotate(-12deg);}
+    35%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg);}
+    55%{transform:translate(-50%,-50%) scale(1) rotate(-2deg);}
+    80%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1;}
+    100%{transform:translate(-50%,-58%) scale(1) rotate(0);opacity:0;}}
+
+  .footer-credit{text-align:center; font-family:var(--hand); font-weight:400; color:var(--ink-soft); font-size:.95rem; margin-top:16px;}
+
+  @media (max-width:420px){.card{padding:22px 16px 20px;} .btn{font-size:1.3rem; padding:13px 22px;} .win-banner .txt{font-size:2.6rem;}}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important;}
+    .word .circle path{stroke-dashoffset:0;} .stamp{transform:rotate(8deg) scale(1);}
+    .win-banner{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- 타이틀 -->
+  <section id="screen-title" class="screen active">
+    <div class="card" style="text-align:center;">
+      <div class="badge-maker">🌸 제작자: 꽃마을 공동체</div>
+      <div class="glass">🔍</div>
+      <h1 class="title"><span class="t-ota">오타</span> <span class="t-det">탐정</span></h1>
+      <p class="subtitle">꽃마을 맞춤법 사건 수첩</p>
+      <div class="how">
+        <b>탐정 임무 (총 50개 사건!)</b>
+        <ol>
+          <li>문장 속 <b>틀린 글자(범인)</b>를 찾아 콕 누르기 🔎</li>
+          <li>그 글자를 <b>올바른 맞춤법으로 타자 입력</b> ⌨️</li>
+          <li>기회는 <b>3번</b>! 세 번 틀리면 정답을 알려줘요</li>
+        </ol>
+        <div class="flowers">🌷 🌻 🌼 🌺 🌸</div>
+      </div>
+      <button class="btn" id="btn-start">수사 시작!</button>
+      <p class="footer-credit">1~4학년 친구들을 위한 맞춤법 놀이</p>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section id="screen-game" class="screen">
+    <div class="card">
+      <div class="gold-flash" id="gold-flash"></div>
+      <div class="hud">
+        <span class="rank-chip" id="rank-chip">🔰 수습 탐정</span>
+        <span class="hud-spacer"></span>
+        <span class="stat">⭐ <span class="num" id="hud-score">0</span></span>
+        <span class="stat">🔥 <span class="num" id="hud-streak">0</span></span>
+        <button class="iconbtn" id="btn-sound" title="소리 켜기/끄기">🔊</button>
+      </div>
+      <div class="progress"><i id="progress-bar"></i></div>
+      <p class="case-label" id="case-label">사건 1 / 50</p>
+      <p class="instruct" id="instruct">🔎 틀린 글자를 찾아 콕 눌러 보세요!</p>
+      <div class="sentence" id="sentence"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="next-wrap" id="next-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section id="screen-end" class="screen">
+    <div class="card" style="text-align:center;">
+      <div class="result-emoji" id="result-emoji">🎉</div>
+      <div class="result-rank" id="result-rank">명탐정</div>
+      <p class="result-msg" id="result-msg">사건을 멋지게 해결했어요!</p>
+      <div class="score-board">
+        <div class="score-cell"><div class="k">해결한 사건</div><div class="v" id="end-correct">0</div></div>
+        <div class="score-cell green"><div class="k">획득 별</div><div class="v" id="end-score">0</div></div>
+      </div>
+      <button class="btn leaf" id="btn-again">다시 수사하기</button>
+      <p class="footer-credit">🌸 꽃마을 공동체</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   오타 탐정 v2 — 꽃마을 맞춤법 사건 수첩 (50문제)
+   t: 문장 단어 / w: 틀린 단어 위치 / a: 올바른 표기 / why: 설명
+   ========================================================= */
+const CASES = [
+  // ----- 쉬움 (1~2학년): 받침 · 쌍자음 · ㅐ/ㅔ · 기본 단어 -----
+  {level:"easy", t:["나는","떡볶기를","좋아해요!"], w:1, a:"떡볶이를", why:"맛있는 ‘떡볶이’! ‘볶기’가 아니라 ‘볶이’예요."},
+  {level:"easy", t:["오늘","저녁은","김치찌게예요."], w:2, a:"김치찌개예요.", why:"찌개는 ‘개’로 끝나요. ‘찌게’가 아니에요."},
+  {level:"easy", t:["꿀꿀","되지가","낮잠을","자요."], w:1, a:"돼지가", why:"꿀꿀 ‘돼지’! ‘되지’가 아니에요."},
+  {level:"easy", t:["밥을","먹고","이를","닥자."], w:3, a:"닦자.", why:"이를 ‘닦자’! 받침은 ‘ㄲ’(닦)이에요."},
+  {level:"easy", t:["크레파스로","예쁜","색갈을","칠해요."], w:2, a:"색깔을", why:"‘색깔’! 받침과 ‘ㄲ’을 써요."},
+  {level:"easy", t:["우리","반에","꼿이","피었어요."], w:2, a:"꽃이", why:"활짝 핀 ‘꽃’! 받침은 ‘ㅊ’(꽃)이에요."},
+  {level:"easy", t:["가방이","무거워","어개가","아파요."], w:2, a:"어깨가", why:"‘어깨’가 맞아요! ‘ㄲ’을 써요."},
+  {level:"easy", t:["동물원에서","코기리를","봤어요."], w:1, a:"코끼리를", why:"긴 코 ‘코끼리’! ‘코기리’가 아니에요."},
+  {level:"easy", t:["폭신한","배게를","베고","잤어요."], w:1, a:"베개를", why:"잠잘 때 ‘베개’! ‘배게’가 아니에요."},
+  {level:"easy", t:["문구점","가개에","갔어요."], w:1, a:"가게에", why:"물건 파는 ‘가게’! ‘개’가 아니라 ‘게’예요."},
+  {level:"easy", t:["우리","함께","노레를","불러요."], w:2, a:"노래를", why:"신나는 ‘노래’! ‘노레’가 아니에요."},
+  {level:"easy", t:["넘어져서","무릅이","아파요."], w:1, a:"무릎이", why:"‘무릎’! 받침은 ‘ㅍ’이에요."},
+  {level:"easy", t:["엄마가","부억에서","요리해요."], w:1, a:"부엌에서", why:"‘부엌’! 받침은 ‘ㅋ’이에요."},
+  {level:"easy", t:["사과를","깍아","먹어요."], w:1, a:"깎아", why:"껍질을 ‘깎아’! 받침은 ‘ㄲ’(깎)이에요."},
+  {level:"easy", t:["신발끈을","묵었어요."], w:1, a:"묶었어요.", why:"끈을 ‘묶다’! 받침은 ‘ㄲ’(묶)이에요."},
+  {level:"easy", t:["아빠와","낙시를","갔어요."], w:1, a:"낚시를", why:"물고기 ‘낚시’! ‘ㄲ’(낚)을 써요."},
+  {level:"easy", t:["마당에","닥이","있어요."], w:1, a:"닭이", why:"꼬꼬 ‘닭’! 받침은 ‘ㄺ’(닭)이에요."},
+  {level:"easy", t:["손에","흑을","묻혔어요."], w:1, a:"흙을", why:"‘흙’! 받침은 ‘ㄺ’(흙)이에요."},
+  {level:"easy", t:["과자","갑이","비싸요."], w:1, a:"값이", why:"가격 ‘값’! 받침은 ‘ㅄ’(값)이에요."},
+  {level:"easy", t:["의자에","안자","주세요."], w:1, a:"앉아", why:"‘앉아’ 주세요! 받침은 ‘ㄵ’(앉)이에요."},
+  {level:"easy", t:["토끼가","깡총깡총","뛰어요."], w:1, a:"깡충깡충", why:"‘깡충깡충’이 맞아요! ‘깡총’이 아니에요."},
+  {level:"easy", t:["맛있는","냄세가","나요."], w:1, a:"냄새가", why:"‘냄새’! ‘냄세’가 아니에요."},
+  {level:"easy", t:["아침에","새수를","했어요."], w:1, a:"세수를", why:"‘세수’! ‘새수’가 아니에요."},
+  {level:"easy", t:["풀밭에서","매뚜기를","잡았어요."], w:1, a:"메뚜기를", why:"‘메뚜기’! ‘매뚜기’가 아니에요."},
+  {level:"easy", t:["친구와","똑같히","그렸어요."], w:1, a:"똑같이", why:"‘똑같이’! ‘-히’가 아니라 ‘-이’예요."},
+
+  // ----- 보통 (3~4학년): 자주 틀리는 단어 · -이/-히 · 되/돼 · 어려운 받침 -----
+  {level:"hard", t:["내","역활은","주인공이에요."], w:1, a:"역할은", why:"내 ‘역할’! ‘역활’이 아니에요."},
+  {level:"hard", t:["방을","깨끗히","청소했어요."], w:1, a:"깨끗이", why:"‘깨끗이’! ‘-히’가 아니라 ‘-이’예요."},
+  {level:"hard", t:["오랫만에","친구를","만났어요."], w:0, a:"오랜만에", why:"‘오랜만에’! ‘오랫만’이 아니에요."},
+  {level:"hard", t:["숙제를","금새","끝냈어요."], w:1, a:"금세", why:"‘금세’! ‘금새’가 아니에요."},
+  {level:"hard", t:["소풍","생각에","마음이","설레였어요."], w:3, a:"설렜어요.", why:"‘설렜어요’! ‘설레였어요’가 아니에요."},
+  {level:"hard", t:["수업","시간에","떠들면","안","되요."], w:4, a:"돼요.", why:"‘안 돼요’! ‘되어요’를 줄이면 ‘돼요’."},
+  {level:"hard", t:["참","희안한","일이","생겼어요."], w:1, a:"희한한", why:"‘희한한’! ‘ㅎ’을 넣어요."},
+  {level:"hard", t:["밥","먹고","설겆이를","했어요."], w:2, a:"설거지를", why:"‘설거지’! ‘설겆이’가 아니에요."},
+  {level:"hard", t:["선생님이","가르켜","주셨어요."], w:1, a:"가르쳐", why:"‘가르쳐’ 주셨어요! ‘가르켜’가 아니에요."},
+  {level:"hard", t:["몇일","동안","비가","왔어요."], w:0, a:"며칠", why:"날짜는 ‘며칠’! ‘몇일’이 아니에요."},
+  {level:"hard", t:["숙제가","다","됬어."], w:2, a:"됐어.", why:"‘됐어’! ‘되었어’를 줄이면 ‘됐어’."},
+  {level:"hard", t:["오늘은","웬지","기분이","좋아요."], w:1, a:"왠지", why:"이유 없이 그럴 땐 ‘왠지’! ‘웬지’가 아니에요."},
+  {level:"hard", t:["점심에","육계장을","먹었어요."], w:1, a:"육개장을", why:"‘육개장’! ‘육계장’이 아니에요."},
+  {level:"hard", t:["소풍에","김빱을","싸가요."], w:1, a:"김밥을", why:"맛있는 ‘김밥’! ‘김빱’이 아니에요."},
+  {level:"hard", t:["나는","솔직이","말했어요."], w:1, a:"솔직히", why:"‘솔직히’! 이 말은 ‘-히’로 써요."},
+  {level:"hard", t:["도서관에서는","조용이","해요."], w:1, a:"조용히", why:"‘조용히’! 이 말은 ‘-히’로 써요."},
+  {level:"hard", t:["잠깐만","가만이","있어요."], w:1, a:"가만히", why:"‘가만히’! 이 말은 ‘-히’로 써요."},
+  {level:"hard", t:["하나씩","일일히","세었어요."], w:1, a:"일일이", why:"‘일일이’! 이 말은 ‘-이’로 써요."},
+  {level:"hard", t:["문제를","곰곰히","생각했어요."], w:1, a:"곰곰이", why:"‘곰곰이’! 이 말은 ‘-이’로 써요."},
+  {level:"hard", t:["감기가","다","낳았어요."], w:2, a:"나았어요.", why:"병이 ‘나았어요’! ‘낳다’는 아기를 낳을 때 써요."},
+  {level:"hard", t:["가게에","잠깐","들렸어요."], w:2, a:"들렀어요.", why:"‘들렀어요’! ‘들르다’는 ‘들렀어요’가 돼요."},
+  {level:"hard", t:["책을","익어","주세요."], w:1, a:"읽어", why:"책을 ‘읽어’! 받침은 ‘ㄺ’(읽)이에요."},
+  {level:"hard", t:["사람이","만아요."], w:1, a:"많아요.", why:"‘많아요’! 받침은 ‘ㄶ’(많)이에요."},
+  {level:"hard", t:["나는","그게","실어요."], w:2, a:"싫어요.", why:"‘싫어요’! 받침은 ‘ㅀ’(싫)이에요."},
+  {level:"hard", t:["조금","아파도","괜찬아요."], w:2, a:"괜찮아요.", why:"‘괜찮아요’! 받침은 ‘ㄶ’(찮)이에요."},
+];
+
+const TOTAL = CASES.length; // 50
+
+const RANKS = [
+  {min:0,  emoji:"🔰", name:"수습 탐정"},
+  {min:15, emoji:"🕵️", name:"초보 탐정"},
+  {min:30, emoji:"🏅", name:"베테랑 탐정"},
+  {min:40, emoji:"🎖️", name:"명탐정"},
+  {min:49, emoji:"👑", name:"맞춤법 왕탐정"},
+];
+function rankFor(c){ let r=RANKS[0]; for(const x of RANKS){ if(c>=x.min) r=x; } return r; }
+
+/* ---------- 상태 ---------- */
+let rounds=[], idx=0, score=0, streak=0, correctCount=0;
+let phase="find", findTries=0, typeTries=0;
+let curEl=null, inputEl=null, soundOn=true, audio=null;
+
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); }
+function norm(s){ return (s||"").trim().replace(/\s+/g,"").replace(/[.,!?…·~"'`]/g,""); }
+function stripPunc(s){ return (s||"").replace(/[.,!?…]/g,"").trim(); }
+
+/* ---------- 소리 ---------- */
+function ensureAudio(){ if(!audio){ try{ audio=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audio=null; } } }
+function beep(freq,start,dur,type){
+  if(!soundOn||!audio) return;
+  const o=audio.createOscillator(), g=audio.createGain();
+  o.type=type||"sine"; o.frequency.value=freq; o.connect(g); g.connect(audio.destination);
+  const t=audio.currentTime+start;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function blipWrong(){ beep(220,0,.16,"sine"); }
+function cheer(){ // 화려한 성공음(아르페지오 + 반짝임)
+  [523,659,784,1047,1319].forEach((f,i)=>beep(f,i*0.08,.22,"triangle"));
+  [1568,2093].forEach((f,i)=>beep(f,0.45+i*0.1,.18,"sine"));
+}
+function fanfare(){ [523,659,784,1047,1319,1568].forEach((f,i)=>beep(f,i*0.12,.24,"triangle")); }
+
+/* ---------- 시작 ---------- */
+function startGame(){
+  const easy=shuffle(CASES.filter(c=>c.level==="easy"));
+  const hard=shuffle(CASES.filter(c=>c.level==="hard"));
+  rounds=easy.concat(hard); // 쉬움 → 어려움 순서로 난이도 ↑
+  idx=0; score=0; streak=0; correctCount=0;
+  updateHud(); show("screen-game"); renderRound();
+}
+
+function renderRound(){
+  phase="find"; findTries=0; typeTries=0; curEl=null; inputEl=null;
+  const c=rounds[idx];
+  document.getElementById("case-label").textContent=`사건 ${idx+1} / ${TOTAL}`;
+  document.getElementById("progress-bar").style.width=((idx)/TOTAL*100)+"%";
+  document.getElementById("instruct").innerHTML="🔎 틀린 글자를 찾아 콕 눌러 보세요!";
+  document.getElementById("verdict").innerHTML="";
+  document.getElementById("next-wrap").innerHTML="";
+  const box=document.getElementById("sentence"); box.innerHTML="";
+  c.t.forEach((tok,i)=>{
+    const w=document.createElement("button");
+    w.className="word"; w.type="button"; w.textContent=tok; w.setAttribute("aria-label","단어 "+tok);
+    w.addEventListener("click",()=>onWord(i,w));
+    box.appendChild(w);
+  });
+  updateHud();
+}
+
+function onWord(i,el){
+  if(phase!=="find") return;
+  const c=rounds[idx];
+  if(i===c.w){ enterType(el); } else { findMiss(el); }
+}
+
+function findMiss(el){
+  findTries++; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); blipWrong();
+  let msg = (findTries>=2)
+    ? "🔍 힌트! <b>반짝이는 글자</b>를 콕 눌러 보세요."
+    : "음, 이 글자는 바르게 썼어요. 다른 글자를 살펴봐요! 🕵️";
+  if(findTries>=2){ const c=rounds[idx]; document.getElementById("sentence").children[c.w].classList.add("hint"); }
+  document.getElementById("verdict").innerHTML=`<div class="type-area" style="border-left-color:var(--sun)"><div class="head" style="color:#C9881C">🤔 다시 한 번!</div><div class="fix-label" style="font-size:1.1rem">${msg}</div></div>`;
+}
+
+function enterType(el){
+  phase="type"; curEl=el;
+  document.querySelectorAll(".word").forEach(w=>{ w.classList.add("locked"); w.classList.remove("hint"); });
+  el.classList.add("suspect");
+  const c=rounds[idx];
+  document.getElementById("instruct").innerHTML="⌨️ 범인을 찾았어요! 올바른 맞춤법으로 <b>고쳐서 입력</b>하세요.";
+  document.getElementById("verdict").innerHTML=
+    `<div class="type-area">
+       <div class="head">🕵️ 용의자 발견!</div>
+       <div class="fix-label">아래 글자를 바르게 고쳐서 입력해요</div>
+       <div class="fix-word">${stripPunc(c.t[c.w])}</div>
+       <div class="type-row">
+         <input class="type-input" id="type-input" type="text" autocomplete="off" autocapitalize="off"
+                spellcheck="false" placeholder="여기에 바르게!" aria-label="올바른 맞춤법 입력">
+         <button class="btn-check" id="btn-check">확인</button>
+       </div>
+       <div class="hearts" id="hearts">❤️ ❤️ ❤️</div>
+       <div class="type-msg" id="type-msg"></div>
+     </div>`;
+  inputEl=document.getElementById("type-input");
+  document.getElementById("btn-check").addEventListener("click",submitType);
+  inputEl.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitType(); } });
+  setTimeout(()=>{ try{ inputEl.focus(); }catch(e){} },60);
+}
+
+function updateHearts(){
+  const left=3-typeTries;
+  document.getElementById("hearts").textContent=("❤️ ".repeat(left)+"🤍 ".repeat(typeTries)).trim();
+}
+function setTypeMsg(html,cls){ const m=document.getElementById("type-msg"); m.innerHTML=html; m.className="type-msg"+(cls?" "+cls:""); }
+
+function submitType(){
+  if(phase!=="type") return;
+  const c=rounds[idx];
+  if(norm(inputEl.value)===norm(c.a)){ typeSolve(); return; }
+  // 오답
+  typeTries++; updateHearts(); blipWrong();
+  inputEl.classList.remove("bad"); void inputEl.offsetWidth; inputEl.classList.add("bad");
+  if(typeTries>=3){ revealAnswer(); return; }
+  let extra = (typeTries===2) ? ` <span style="color:var(--coral-deep)">마지막 기회! 첫 글자는 ‘${c.a[0]}’</span>` : "";
+  setTypeMsg(`아쉬워요! 다시 도전 (남은 기회 ${3-typeTries}번)${extra}`,"miss");
+  inputEl.focus(); inputEl.select();
+}
+
+function finishWord(correctlySolved){
+  const c=rounds[idx];
+  // 범인 글자를 올바른 표기로 바꾸고 표시
+  curEl.classList.remove("suspect"); curEl.classList.add("fixed");
+  curEl.textContent=c.a;
+  curEl.insertAdjacentHTML("beforeend",
+    '<svg class="circle" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">'+
+    '<path d="M100,8 C162,6 196,28 196,46 C196,66 150,84 100,82 C46,86 6,64 6,46 C6,26 44,10 100,8 Z"/></svg>'+
+    '<span class="stamp'+(correctlySolved?"":" reveal")+'">'+(correctlySolved?"정답!":"정답 공개")+'</span>');
+  document.getElementById("progress-bar").style.width=((idx+1)/TOTAL*100)+"%";
+  const last=(idx===rounds.length-1);
+  const b=document.createElement("button"); b.className="btn leaf"; b.textContent=last?"결과 보기 🏆":"다음 사건 →";
+  b.addEventListener("click",nextRound);
+  document.getElementById("next-wrap").innerHTML=""; document.getElementById("next-wrap").appendChild(b); b.focus();
+}
+
+function typeSolve(){
+  phase="done"; correctCount++;
+  const pts = typeTries===0?100 : typeTries===1?70 : 40;
+  streak++; const bonus=(streak-1)*5; const gained=pts+bonus;
+  score+=gained; updateHud();
+  const c=rounds[idx];
+  const fixed=c.t.map((t,k)=>k===c.w?c.a:t).join(" ");
+  document.getElementById("verdict").innerHTML=
+    `<div class="note">
+       <div class="verdict-head">🎉 정답이에요! <span style="color:var(--coral)">+${gained} ⭐</span></div>
+       <div class="fix"><span class="wrong">${stripPunc(c.t[c.w])}</span> → <span class="right">${stripPunc(c.a)}</span><br>${c.why}<br>
+       <span style="color:var(--ink-soft)">바른 문장: ${fixed}</span></div>
+     </div>`;
+  finishWord(true);
+  celebrate(curEl); // 화려한 효과
+}
+
+function revealAnswer(){
+  phase="done"; streak=0; updateHud();
+  const c=rounds[idx];
+  const fixed=c.t.map((t,k)=>k===c.w?c.a:t).join(" ");
+  document.getElementById("verdict").innerHTML=
+    `<div class="note reveal">
+       <div class="verdict-head">💡 정답을 알려줄게요!</div>
+       <div class="fix">바르게 쓰면 <span class="right">${stripPunc(c.a)}</span> 예요.<br>${c.why}<br>
+       <span style="color:var(--ink-soft)">바른 문장: ${fixed}</span><br>
+       <span style="color:var(--leaf-deep)">다음엔 꼭 맞힐 수 있어요! 💪</span></div>
+     </div>`;
+  finishWord(false);
+}
+
+function nextRound(){ idx++; if(idx>=rounds.length){ endGame(); } else { renderRound(); } }
+
+function endGame(){
+  const r=rankFor(correctCount);
+  document.getElementById("result-emoji").textContent=r.emoji;
+  document.getElementById("result-rank").textContent=r.name;
+  document.getElementById("end-correct").textContent=correctCount+" / "+TOTAL;
+  document.getElementById("end-score").textContent=score;
+  let msg;
+  if(correctCount===TOTAL) msg="완벽해요! 꽃마을 최고의 탐정이에요! 🌟";
+  else if(correctCount>=40) msg="대단해요! 거의 모든 사건을 해결했어요!";
+  else if(correctCount>=30) msg="잘했어요! 점점 더 멋진 탐정이 되고 있어요!";
+  else if(correctCount>=15) msg="좋아요! 다시 도전하면 더 잘할 수 있어요!";
+  else msg="괜찮아요! 연습하면 누구나 명탐정이 될 수 있어요! 💪";
+  document.getElementById("result-msg").textContent=msg;
+  show("screen-end"); fanfare(); confetti(70);
+}
+
+function updateHud(){
+  document.getElementById("hud-score").textContent=score;
+  document.getElementById("hud-streak").textContent=streak;
+  const r=rankFor(correctCount);
+  document.getElementById("rank-chip").textContent=r.emoji+" "+r.name;
+}
+
+/* ---------- 효과 ---------- */
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function celebrate(el){
+  cheer();
+  goldFlash();
+  winBanner("정답!");
+  starburst(el, 16);
+  confetti(60);
+  fireworks(3);
+}
+function goldFlash(){ const g=document.getElementById("gold-flash"); if(!g) return; g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); }
+function winBanner(text){
+  const b=document.createElement("div"); b.className="win-banner";
+  b.innerHTML='<div class="rays"></div><div class="txt">'+text+'</div>';
+  document.body.appendChild(b); void b.offsetWidth; b.classList.add("go");
+  setTimeout(()=>b.remove(),1300);
+}
+function starburst(el,n){
+  if(!el) return; const rect=el.getBoundingClientRect();
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+  const icons=["⭐","✨","🌟","💫","🎊"];
+  for(let i=0;i<n;i++){
+    const s=document.createElement("div"); s.className="fx"; s.textContent=icons[i%icons.length];
+    s.style.left=cx+"px"; s.style.top=cy+"px"; document.body.appendChild(s);
+    const ang=Math.random()*Math.PI*2, dist=60+Math.random()*100;
+    const dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist-20;
+    s.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:1},
+               {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.2) rotate(${Math.random()*360}deg)`,opacity:0}],
+              {duration:850,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove();
+  }
+}
+function fireworks(bursts){
+  const icons=["✨","💥","⭐","🎆","🌟"];
+  for(let bI=0;bI<bursts;bI++){
+    const ox=window.innerWidth*(0.2+Math.random()*0.6), oy=window.innerHeight*(0.12+Math.random()*0.25);
+    setTimeout(()=>{
+      for(let i=0;i<10;i++){
+        const f=document.createElement("div"); f.className="fx"; f.textContent=icons[Math.floor(Math.random()*icons.length)];
+        f.style.left=ox+"px"; f.style.top=oy+"px"; f.style.fontSize=(18+Math.random()*12)+"px"; document.body.appendChild(f);
+        const ang=(Math.PI*2/10)*i, dist=50+Math.random()*60;
+        f.animate([{transform:"translate(-50%,-50%) scale(.5)",opacity:1},
+                   {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px)) scale(1)`,opacity:0}],
+                  {duration:900,easing:"ease-out"}).onfinish=()=>f.remove();
+      }
+    }, bI*180);
+  }
+}
+function confetti(count){
+  const icons=["🌸","🌼","⭐","🎉","🌷","✨","🌻","🏅","🎊"];
+  for(let i=0;i<count;i++){
+    const c=document.createElement("div"); c.className="fx"; c.textContent=icons[Math.floor(Math.random()*icons.length)];
+    c.style.left=(Math.random()*window.innerWidth)+"px"; c.style.top="-30px"; c.style.fontSize=(18+Math.random()*14)+"px";
+    document.body.appendChild(c);
+    const dur=1700+Math.random()*1500;
+    c.animate([{transform:"translateY(0) rotate(0deg)",opacity:1},
+               {transform:`translateY(${window.innerHeight+60}px) rotate(${Math.random()*720-360}deg)`,opacity:.9}],
+              {duration:dur,easing:"cubic-bezier(.3,.2,.6,1)"}).onfinish=()=>c.remove();
+  }
+}
+
+/* ---------- 이벤트 ---------- */
+document.getElementById("btn-start").addEventListener("click",()=>{ ensureAudio(); startGame(); });
+document.getElementById("btn-again").addEventListener("click",startGame);
+document.getElementById("btn-sound").addEventListener("click",e=>{
+  soundOn=!soundOn; e.currentTarget.textContent=soundOn?"🔊":"🔇";
+  if(soundOn){ ensureAudio(); beep(880,0,.1,"triangle"); }
+});
+</script>
+</body>
+</html>

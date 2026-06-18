@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>바다 상어 수학 모험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --deep1:#bdeafc; --deep2:#5cc0ef; --deep3:#1f7fc4; --deep4:#0a3d7a; --deep5:#06234d;
+    --ink:#0e2a45; --card:#ffffff; --accent:#ff7a59; --accent2:#13b6c9;
+    --good:#21b573; --bad:#ff5d6c; --gold:#ffc83a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0;}
+  body{
+    font-family:'Jua', system-ui, sans-serif;
+    color:var(--ink);
+    overflow:hidden;
+    background:linear-gradient(180deg,var(--deep1) 0%,var(--deep2) 26%,var(--deep3) 55%,var(--deep4) 82%,var(--deep5) 100%);
+    -webkit-user-select:none; user-select:none;
+  }
+
+  /* ---------- OCEAN BACKDROP ---------- */
+  #ocean{position:fixed; inset:0; overflow:hidden; z-index:0;}
+  .ray{
+    position:absolute; top:-12%; width:36vmin; height:140vmin;
+    background:linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0));
+    filter:blur(6px); transform-origin:top center; transform:rotate(14deg);
+    animation:rayShimmer 9s ease-in-out infinite;
+  }
+  .ray.r2{left:30%; transform:rotate(8deg); animation-delay:-3s; opacity:.7;}
+  .ray.r3{left:62%; transform:rotate(18deg); animation-delay:-6s; opacity:.55;}
+  .ray.r1{left:6%;}
+  @keyframes rayShimmer{0%,100%{opacity:.5} 50%{opacity:.85}}
+
+  .bubble{position:absolute; bottom:-8%; border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.95), rgba(255,255,255,.18) 55%, rgba(255,255,255,0) 70%);
+    border:1px solid rgba(255,255,255,.45); animation:rise linear infinite;}
+  @keyframes rise{
+    0%{transform:translate(0,0); opacity:0}
+    10%{opacity:.9}
+    50%{transform:translate(14px,-52vh); opacity:.9}
+    100%{transform:translate(-10px,-108vh); opacity:0}
+  }
+
+  .fish{position:absolute; font-size:30px; opacity:.55; filter:drop-shadow(0 2px 3px rgba(0,0,0,.15)); will-change:transform;}
+  @keyframes swimR{from{transform:translateX(-16vw) scaleX(1)} to{transform:translateX(120vw) scaleX(1)}}
+  @keyframes swimL{from{transform:translateX(120vw) scaleX(-1)} to{transform:translateX(-16vw) scaleX(-1)}}
+
+  .floor{position:absolute; left:0; right:0; bottom:0; height:18vh; z-index:0; pointer-events:none;}
+  .weed{position:absolute; bottom:0; width:16px; border-radius:14px 14px 0 0;
+    background:linear-gradient(180deg,#2fae6e,#0f7a48); transform-origin:bottom center;
+    animation:sway 4.5s ease-in-out infinite;}
+  @keyframes sway{0%,100%{transform:rotate(-7deg)} 50%{transform:rotate(7deg)}}
+  .rock{position:absolute; bottom:-2vh; border-radius:50% 50% 42% 42%/60% 60% 40% 40%;
+    background:radial-gradient(circle at 40% 30%, #2a5a86, #102a44); opacity:.8;}
+
+  /* ---------- LAYOUT ---------- */
+  #app{position:relative; z-index:2; height:100dvh; display:flex; align-items:stretch; justify-content:center;}
+  .screen{display:none; width:100%; max-width:580px; height:100%; flex-direction:column; padding:14px 16px calc(env(safe-area-inset-bottom) + 14px); margin:0 auto;}
+  .screen.active{display:flex; animation:floatIn .5s ease both;}
+  @keyframes floatIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+  .iconBtn{font-family:inherit; cursor:pointer; border:none; border-radius:999px;
+    background:rgba(255,255,255,.85); color:var(--ink); font-size:18px; padding:8px 12px;
+    box-shadow:0 3px 0 rgba(8,40,70,.18); transition:transform .08s;}
+  .iconBtn:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(8,40,70,.18);}
+  .iconBtn.small{font-size:15px; padding:6px 12px;}
+
+  /* ---------- START SCREEN ---------- */
+  #start{justify-content:center; align-items:center; text-align:center; gap:6px;}
+  #start .titleWrap{margin-bottom:4px;}
+  #start h1{margin:0; font-size:clamp(28px,8.5vw,46px); color:#fff;
+    text-shadow:0 3px 0 #0a4f86, 0 6px 14px rgba(0,0,0,.28); letter-spacing:1px;}
+  #start .sub{font-family:'Gaegu',sans-serif; font-weight:700; color:#eaf8ff; font-size:clamp(15px,4.2vw,19px);
+    text-shadow:0 2px 6px rgba(0,0,0,.25); margin:2px 18px 0;}
+  #startShark{width:min(62vw,300px); margin:6px 0;}
+  .howto{font-family:'Gaegu',sans-serif; font-weight:700; background:rgba(255,255,255,.9); color:#13507e;
+    border-radius:18px; padding:10px 16px; font-size:15px; line-height:1.5; box-shadow:0 6px 16px rgba(6,35,77,.25); margin-top:4px;}
+  .bigBtn{font-family:'Jua',sans-serif; cursor:pointer; border:none; color:#fff;
+    background:linear-gradient(180deg,#ff9472,#ff6a4d); font-size:clamp(20px,6vw,26px);
+    padding:16px 40px; border-radius:999px; margin-top:14px;
+    box-shadow:0 6px 0 #c9492f, 0 10px 22px rgba(0,0,0,.28); transition:transform .09s, box-shadow .09s;}
+  .bigBtn:active{transform:translateY(4px); box-shadow:0 2px 0 #c9492f, 0 6px 14px rgba(0,0,0,.28);}
+
+  /* ---------- PLAY SCREEN ---------- */
+  .hud{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .stageInfo{display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.9); color:#0e3a63;
+    border-radius:999px; padding:7px 14px 7px 10px; box-shadow:0 4px 12px rgba(6,35,77,.22); font-size:clamp(14px,3.6vw,17px);}
+  .stageBadge{display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 6px;
+    background:linear-gradient(180deg,#ffd35a,#ffb938); color:#7a4d00; border-radius:999px; font-size:14px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);}
+  .stageInfo .nm{font-weight:400;}
+  .stageInfo .of{opacity:.55; font-size:.85em;}
+
+  .overall{height:12px; border-radius:999px; background:rgba(255,255,255,.35); margin:12px 2px 4px; overflow:hidden; box-shadow:inset 0 1px 3px rgba(0,0,0,.18);}
+  #overallFill{height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#7be0ff,#ffd35a); transition:width .5s ease;}
+
+  .sharkStage{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; position:relative;}
+  .sharkBox{display:flex; align-items:center; justify-content:center; width:100%; min-height:0;}
+  .sharkBox svg{height:auto; max-height:40vh; display:block; transition:width .45s ease;}
+  #startShark svg,#evolveShark svg,#winShark svg{width:100%; height:auto; display:block;}
+  .shark-anim{animation:bob 3.4s ease-in-out infinite; transform-origin:center;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)} 50%{transform:translateY(-10px) rotate(1.5deg)}}
+
+  .dots{display:flex; gap:10px; margin-top:6px;}
+  .dot{width:16px; height:16px; border-radius:50%; background:rgba(255,255,255,.45); box-shadow:inset 0 2px 3px rgba(0,0,0,.2); transition:transform .2s;}
+  .dot.on{background:radial-gradient(circle at 35% 30%, #fff6c4, var(--gold)); box-shadow:0 0 10px rgba(255,200,58,.9); animation:dotPop .35s ease;}
+  @keyframes dotPop{0%{transform:scale(0.5)} 60%{transform:scale(1.35)} 100%{transform:scale(1)}}
+
+  .qcard{background:rgba(255,255,255,.96); border-radius:24px; padding:14px 16px 16px;
+    box-shadow:0 -2px 0 rgba(255,255,255,.6) inset, 0 12px 30px rgba(6,35,77,.3); margin-top:8px;}
+  .qtop{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .qtop .lbl{font-size:14px; color:#2f6b9c; letter-spacing:1px;}
+  .equation{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:clamp(6px,2.4vw,12px);
+    font-size:clamp(30px,9vw,46px); color:#0e2a45; line-height:1; padding:6px 0 12px;}
+  .equation .op{color:#ff7a59;}
+  .equation .blank{display:inline-flex; align-items:center; justify-content:center; min-width:clamp(46px,12vw,64px); height:clamp(46px,12vw,64px);
+    border:3px dashed #ffb938; border-radius:14px; color:#c9921a; background:#fff8e6;}
+  .equation .blank.filled{border-style:solid; border-color:var(--good); color:#fff; background:var(--good); animation:dotPop .35s ease;}
+
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .ans{font-family:'Jua',sans-serif; cursor:pointer; border:none; border-radius:18px; padding:14px 0;
+    font-size:clamp(24px,7vw,32px); color:#0e2a45; background:#eef6ff;
+    border-bottom:5px solid #c5d9ef; transition:transform .08s, background .15s;}
+  .ans:active{transform:translateY(3px); border-bottom-width:2px;}
+  .ans.right{background:var(--good); color:#fff; border-bottom-color:#178a55; animation:dotPop .4s ease;}
+  .ans.wrong{background:#ffe2e5; color:var(--bad); border-bottom-color:#f2a9b0; animation:shake .4s;}
+  .ans.hint{box-shadow:0 0 0 3px var(--gold), 0 0 16px rgba(255,200,58,.8); animation:hintPulse 1s ease infinite;}
+  .ans:disabled{cursor:default;}
+  @keyframes shake{0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}}
+  @keyframes hintPulse{0%,100%{box-shadow:0 0 0 3px var(--gold),0 0 8px rgba(255,200,58,.5)} 50%{box-shadow:0 0 0 4px var(--gold),0 0 20px rgba(255,200,58,.95)}}
+
+  .feedback{min-height:26px; text-align:center; font-size:clamp(16px,4.6vw,20px); margin-top:10px; font-family:'Gaegu',sans-serif; font-weight:700;}
+  .feedback.good{color:var(--good);}
+  .feedback.bad{color:var(--bad);}
+
+  /* ---------- EVOLVE OVERLAY ---------- */
+  #evolve{position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:radial-gradient(circle at 50% 42%, rgba(13,90,150,.4), rgba(4,20,45,.82));}
+  #evolve.show{display:flex; animation:floatIn .25s ease both;}
+  .flash{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none;}
+  .flash.go{animation:flashAnim 1.4s ease;}
+  @keyframes flashAnim{0%{opacity:0}8%{opacity:.85}30%{opacity:0}100%{opacity:0}}
+  #evolveShark{width:min(70vw,340px); animation:evolveSpin 1.5s ease;}
+  @keyframes evolveSpin{0%{transform:scale(.4) rotate(-20deg); opacity:0} 45%{opacity:1} 60%{transform:scale(1.18) rotate(6deg)} 100%{transform:scale(1) rotate(0)}}
+  #evolveTitle{color:#fff; font-size:clamp(26px,8vw,40px); text-shadow:0 3px 0 #0a4f86, 0 0 22px rgba(255,210,90,.9); margin-top:6px; animation:floatIn .6s .5s ease both;}
+  #evolveName{color:var(--gold); font-size:clamp(22px,7vw,34px); text-shadow:0 2px 10px rgba(0,0,0,.4); animation:floatIn .6s .8s ease both;}
+
+  /* ---------- WIN SCREEN ---------- */
+  #win{justify-content:center; align-items:center; text-align:center;}
+  #win h2{margin:2px; color:#fff; font-size:clamp(26px,8vw,42px); text-shadow:0 3px 0 #0a4f86, 0 0 24px rgba(255,210,90,.9);}
+  #winShark{width:min(66vw,330px); margin:4px 0;}
+  #win .line{font-family:'Gaegu',sans-serif; font-weight:700; color:#eaf8ff; font-size:clamp(16px,4.6vw,20px); text-shadow:0 2px 6px rgba(0,0,0,.3);}
+  #win .stat{background:rgba(255,255,255,.92); color:#13507e; border-radius:18px; padding:10px 20px; margin-top:10px; font-size:18px; box-shadow:0 6px 16px rgba(6,35,77,.25);}
+
+  /* ---------- CONFETTI ---------- */
+  #fx{position:fixed; inset:0; z-index:40; pointer-events:none; overflow:hidden;}
+  .confetti{position:absolute; top:-12%; width:12px; height:16px; border-radius:2px; opacity:.95; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(118vh) rotate(720deg); opacity:.9}}
+
+  /* effects inside svg */
+  .spark{transform-box:fill-box; transform-origin:center; animation:twinkle 1.6s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.2; transform:scale(.6)} 50%{opacity:1; transform:scale(1.1)}}
+  .aura{transform-origin:center; animation:auraPulse 2.8s ease-in-out infinite;}
+  @keyframes auraPulse{0%,100%{opacity:.4} 50%{opacity:.72}}
+  .flame{transform-box:fill-box; transform-origin:center bottom; animation:flameFlick .5s ease-in-out infinite alternate;}
+  @keyframes flameFlick{from{transform:scaleY(.85)} to{transform:scaleY(1.15)}}
+  .bolt{animation:crackle .16s steps(2,end) infinite;}
+  @keyframes crackle{0%{opacity:.35}50%{opacity:1}100%{opacity:.55}}
+  .wing{transform-origin:center; animation:wingPulse 2.6s ease-in-out infinite;}
+  @keyframes wingPulse{0%,100%{opacity:.4} 50%{opacity:.8}}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s !important; animation-iteration-count:1 !important;}
+  }
+</style>
+</head>
+<body>
+  <div id="ocean">
+    <div class="ray r1"></div><div class="ray r2"></div><div class="ray r3"></div>
+    <div class="floor" id="floor"></div>
+  </div>
+
+  <div id="app">
+    <!-- START -->
+    <section class="screen active" id="start">
+      <div class="titleWrap">
+        <h1>🌊 바다 상어 수학 모험 🦈</h1>
+        <div class="sub">문제를 풀어서 아기 상어를 울트라 상어로 키워요!</div>
+      </div>
+      <div id="startShark"></div>
+      <div class="howto">문제를 <b>5개</b> 맞히면 상어가 <b>진화</b>해요!<br>10단계를 모두 지나면 <b>울트라 상어</b> 완성! ⚡</div>
+      <button class="bigBtn" id="startBtn">시작하기 ▶</button>
+    </section>
+
+    <!-- PLAY -->
+    <section class="screen" id="play">
+      <div class="hud">
+        <div class="stageInfo">
+          <span class="stageBadge" id="stageNum">1</span>
+          <span class="nm" id="stageName">아기 상어</span>
+          <span class="of">/ 10단계</span>
+        </div>
+        <button class="iconBtn" id="soundBtn" title="소리">🔊</button>
+      </div>
+      <div class="overall"><div id="overallFill"></div></div>
+
+      <div class="sharkStage">
+        <div class="sharkBox" id="sharkBox"></div>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <div class="qcard">
+        <div class="qtop">
+          <span class="lbl">이 문제의 답은?</span>
+          <button class="iconBtn small" id="listenBtn">🔈 듣기</button>
+        </div>
+        <div class="equation" id="equation"></div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </section>
+
+    <!-- WIN -->
+    <section class="screen" id="win">
+      <h2>🎉 축하해요! 🎉</h2>
+      <div id="winShark"></div>
+      <div class="line">울트라 상어가 되었어요! 정말 대단해요! ⚡🦈</div>
+      <div class="stat" id="winStat"></div>
+      <button class="bigBtn" id="againBtn">다시 하기 🔄</button>
+    </section>
+  </div>
+
+  <!-- EVOLVE OVERLAY -->
+  <div id="evolve">
+    <div class="flash" id="flash"></div>
+    <div id="evolveShark"></div>
+    <div id="evolveTitle">✨ 진화! ✨</div>
+    <div id="evolveName"></div>
+  </div>
+
+  <div id="fx"></div>
+
+<script>
+/* ====================== DATA ====================== */
+const STAGES = [
+  {name:'아기 상어',   top:'#cdeeff', body:'#a9ddf5', belly:'#f4fcff', fin:'#7cc3e3', eye:'cute',   teeth:0, scale:0.80},
+  {name:'꼬마 상어',   top:'#9fd6f3', body:'#71c2ec', belly:'#e9f6fd', fin:'#3f93c6', eye:'cute',   teeth:1, scale:0.88, gills:true},
+  {name:'청소년 상어', top:'#7ab2d6', body:'#4f93bf', belly:'#e2eef6', fin:'#2f6a92', eye:'normal', teeth:1, scale:0.95, gills:true},
+  {name:'사냥꾼 상어', top:'#73879b', body:'#4a5e72', belly:'#dde6ec', fin:'#2c3a48', eye:'fierce', teeth:2, scale:1.00, gills:true},
+  {name:'전사 상어',   top:'#6a849c', body:'#42596e', belly:'#dbe6ee', fin:'#283a4a', eye:'fierce', teeth:2, scale:1.05, gills:true, scars:true, warpaint:'#ff5630'},
+  {name:'강철 상어',   top:'#9aa7b6', body:'#6b7a8c', belly:'#dde3ea', fin:'#39424f', eye:'fierce', teeth:2, scale:1.10, gills:true, armor:true, helmet:true},
+  {name:'불꽃 상어',   top:'#ff9a3c', body:'#ff6a1f', belly:'#ffe0b0', fin:'#c83208', eye:'glow', glow:'#ffd24a', teeth:2, scale:1.15, gills:true, scars:true, flame:true},
+  {name:'번개 상어',   top:'#7ccbff', body:'#2f9bf0', belly:'#e1f4ff', fin:'#1a5fc8', eye:'glow', glow:'#eaffff', teeth:2, scale:1.20, gills:true, lightning:true},
+  {name:'메가 상어',   top:'#4a3c72', body:'#2a2150', belly:'#cfc6ee', fin:'#161029', eye:'glow', glow:'#c46bff', teeth:3, scale:1.34, gills:true, scars:true, spikes:true, darkaura:true},
+  {name:'울트라 상어', top:'#ffe27a', body:'#ffc62e', belly:'#fff6c4', fin:'#e08a12', eye:'glow', glow:'#fff3b0', teeth:3, scale:1.48, gills:true, crown:true, wings:true, cosmic:true, flame:true, lightning:true, spikes:true, sparkles:true}
+];
+const PRAISE = ['정답이야! 🎉','잘했어! ⭐','최고야! 👍','멋져! 🐠','대단해! 🌟','완벽해! 🐳'];
+const NUDGE  = ['괜찮아, 한 번 더! 💪','다시 해볼까? 🤔','아쉬워요! 다시!','조금만 더! 🙂'];
+
+/* ====================== STATE ====================== */
+let stage=1, correctInStage=0, totalCorrect=0, problem=null, attempts=0, busy=false;
+let muted=false, actx=null;
+
+/* ====================== AUDIO ====================== */
+function ensureAudio(){
+  try{
+    if(!actx){ const AC = window.AudioContext||window.webkitAudioContext; if(AC) actx=new AC(); }
+    if(actx && actx.state==='suspended') actx.resume();
+  }catch(e){}
+}
+function tone(freq,start,dur,type,gain){
+  if(!actx) return;
+  const t0=actx.currentTime+start;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(gain||0.16,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t0); o.stop(t0+dur+0.03);
+}
+function sCorrect(){ if(muted)return; ensureAudio(); tone(660,0,0.12,'triangle',0.18); tone(880,0.10,0.16,'triangle',0.18); }
+function sWrong(){ if(muted)return; ensureAudio(); tone(220,0,0.16,'sine',0.13); tone(165,0.12,0.20,'sine',0.12); }
+function sEvolve(){ if(muted)return; ensureAudio(); [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*0.12,0.26,'triangle',0.17)); }
+function sWin(){ if(muted)return; ensureAudio(); [523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,i*0.15,0.30,'triangle',0.2)); }
+
+function speakProblem(){
+  if(!problem || !('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(problem.speak);
+    u.lang='ko-KR'; u.rate=0.92; u.pitch=1.15;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ====================== SHARK SVG ====================== */
+/* viewBox 360x240, shark faces LEFT (pointed snout at left). */
+function sharkSVG(stg){
+  const s=STAGES[stg-1];
+  const uid='k'+stg+Math.floor(Math.random()*99999);
+  const F=s.fin;
+  const BODY='M24,105 C38,80 70,62 118,60 C150,58 196,66 250,96 C256,99 256,103 250,107 C196,124 150,131 116,129 C86,127 62,122 46,116 C38,113 30,109 24,105 Z';
+  let back='', mid='', front='';
+
+  /* ---- AURA (behind everything) ---- */
+  if(s.cosmic){
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="158" ry="118" fill="#ffd23a" filter="url(#soft${uid})"/>`;
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="138" ry="104" fill="#ff5db0" filter="url(#soft${uid})" style="animation-delay:.6s"/>`;
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="116" ry="88" fill="#54d0ff" filter="url(#soft${uid})" style="animation-delay:1.2s"/>`;
+  } else if(s.darkaura){
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="152" ry="116" fill="#7a3ad0" filter="url(#soft${uid})"/>`;
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="118" ry="90" fill="#33105e" filter="url(#soft${uid})"/>`;
+  } else if(s.flame){
+    back+=`<ellipse class="aura" cx="178" cy="122" rx="152" ry="112" fill="#ff7a1f" filter="url(#soft${uid})"/>`;
+  } else if(s.lightning){
+    back+=`<ellipse class="aura" cx="178" cy="116" rx="152" ry="112" fill="#46b6ff" filter="url(#soft${uid})"/>`;
+  }
+
+  /* ---- ENERGY WINGS (ultra) ---- */
+  if(s.wings){
+    back+=`<g class="wing" fill="url(#wing${uid})"><path d="M150,96 C110,50 60,40 26,58 C70,64 108,84 150,112 Z"/><path d="M172,96 C214,52 268,44 304,62 C262,68 216,86 172,112 Z"/></g>`;
+  }
+
+  /* ---- FLAMES ---- */
+  if(s.flame){
+    const fl=(x,y,sc)=>`<g transform="translate(${x},${y}) scale(${sc})"><path class="flame" style="animation-delay:${(Math.random()*0.3).toFixed(2)}s" d="M0,2 C-12,-16 6,-26 0,-50 C14,-30 20,-18 12,2 C6,12 -8,12 0,2 Z" fill="url(#fire${uid})"/></g>`;
+    back+=fl(108,150,1.1)+fl(160,160,1.45)+fl(214,150,1.0)+fl(72,140,0.9)+fl(250,138,0.8);
+  }
+
+  /* ---- FINS behind body: heterocercal tail, pelvic, big dorsal ---- */
+  mid+=`<path d="M248,90 C268,82 300,68 340,46 L328,72 C306,88 288,97 272,104 L292,128 C274,118 258,111 248,106 Z" fill="${F}"/>`;
+  mid+=`<path d="M188,120 L178,148 L214,126 Z" fill="${F}"/>`;
+  mid+=`<path d="M214,80 L233,53 C235,63 239,73 247,86 C237,80 225,80 214,80 Z" fill="${F}"/>`;
+  mid+=`<path d="M130,66 L179,10 C183,29 189,49 208,69 C189,62 158,59 130,66 Z" fill="${F}"/>`;
+
+  /* ---- NEON BODY GLOW ---- */
+  if(s.glow){ mid+=`<path d="${BODY}" fill="${s.glow}" filter="url(#soft${uid})"/>`; }
+
+  /* ---- BODY ---- */
+  mid+=`<path d="${BODY}" fill="url(#body${uid})" stroke="${F}" stroke-width="2.5"/>`;
+  mid+=`<path d="M50,110 C92,128 156,130 234,106 C168,124 94,122 50,110 Z" fill="${s.belly}" opacity=".5"/>`;
+  mid+=`<ellipse cx="124" cy="80" rx="60" ry="12" fill="#ffffff" opacity=".18"/>`;
+
+  /* ---- PECTORAL FIN (front, swept) ---- */
+  front+=`<path d="M118,116 L92,166 C112,154 140,138 168,126 C150,120 132,116 118,116 Z" fill="${F}"/>`;
+
+  /* ---- DORSAL SPIKES ---- */
+  if(s.spikes){
+    let sp='';
+    [200,216,231,245].forEach(x=>{ const by=(66+(x-196)*0.55); sp+=`<path d="M${x-8},${by.toFixed(1)} L${x},${(by-19).toFixed(1)} L${x+8},${by.toFixed(1)} Z" fill="${s.cosmic?'#ffe27a':'#15102b'}" stroke="${F}" stroke-width="1.5"/>`; });
+    front+=sp;
+  }
+
+  /* ---- GILL SLITS (x5) ---- */
+  if(s.gills){
+    let g='';
+    for(let k=0;k<5;k++){ const x=100+k*7; g+=`<path d="M${x},78 L${x-8},116" stroke="${F}" stroke-width="3.2" stroke-linecap="round"/>`; }
+    front+=`<g opacity=".85">${g}</g>`;
+  }
+
+  /* ---- WAR PAINT ---- */
+  if(s.warpaint){
+    front+=`<g stroke="${s.warpaint}" stroke-width="5" stroke-linecap="round" fill="none"><path d="M150,80 L142,118"/><path d="M168,82 L160,120"/></g>`;
+  }
+
+  /* ---- STEEL ARMOR ---- */
+  if(s.armor){
+    front+=`<path d="M150,74 L210,86 L206,116 L150,120 Z" fill="url(#steel${uid})" stroke="#39424f" stroke-width="2.5" stroke-linejoin="round"/>`;
+    front+=`<path d="M150,74 L150,120" stroke="#39424f" stroke-width="2"/>`;
+    front+=`<circle cx="164" cy="90" r="3" fill="#39424f"/><circle cx="186" cy="92" r="3" fill="#39424f"/><circle cx="196" cy="106" r="3" fill="#39424f"/>`;
+    front+=`<path d="M118,28 L124,12 L130,30 Z" fill="url(#steel${uid})" stroke="#39424f" stroke-width="1.5"/>`;
+  }
+
+  /* ---- HELMET ---- */
+  if(s.helmet){
+    front+=`<path d="M40,100 C44,74 70,62 96,70 C100,82 100,92 96,100 C80,92 58,94 40,100 Z" fill="url(#steel${uid})" stroke="#39424f" stroke-width="2.5"/>`;
+    front+=`<path d="M70,64 L76,42 L86,66 Z" fill="url(#steel${uid})" stroke="#39424f" stroke-width="1.5"/>`;
+    front+=`<rect x="48" y="86" width="26" height="6" rx="2" fill="#10151c"/><circle cx="57" cy="89" r="3" fill="#ff5d5d"/>`;
+  }
+
+  /* ---- EYE ---- */
+  const ex=64, ey=92;
+  if(!s.helmet){
+    if(s.eye==='cute'){
+      front+=`<circle cx="${ex}" cy="${ey}" r="12" fill="#fff" stroke="${F}" stroke-width="1.5"/><circle cx="${ex-2}" cy="${ey+2}" r="7.5" fill="#15273a"/><circle cx="${ex-4}" cy="${ey-2}" r="3" fill="#fff"/>`;
+    } else if(s.eye==='normal'){
+      front+=`<circle cx="${ex}" cy="${ey}" r="8.5" fill="#11202f"/><circle cx="${ex-3}" cy="${ey-3}" r="2.6" fill="#fff"/>`;
+    } else if(s.eye==='fierce'){
+      front+=`<circle cx="${ex}" cy="${ey}" r="8.5" fill="#0e1a26"/><circle cx="${ex-3}" cy="${ey-3}" r="2.4" fill="#fff"/><path d="M50,80 L82,90" stroke="${F}" stroke-width="6" stroke-linecap="round"/>`;
+    } else {
+      front+=`<circle cx="${ex}" cy="${ey}" r="11" fill="${s.glow}" filter="url(#soft${uid})"/><circle cx="${ex}" cy="${ey}" r="7.5" fill="${s.glow}"/><circle cx="${ex}" cy="${ey}" r="3.5" fill="#fff"/><path d="M50,80 L82,90" stroke="${F}" stroke-width="6" stroke-linecap="round"/>`;
+    }
+  }
+
+  /* ---- MOUTH / TEETH ---- */
+  if(s.teeth===0){
+    front+=`<path d="M40,112 Q60,126 84,116" stroke="#15273a" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  } else {
+    const lv=s.teeth, n=(lv===1?3:lv===2?4:5), h=(lv===1?7:lv===2?10:13);
+    front+=`<path d="M34,106 Q60,130 92,112 Q66,120 34,106 Z" fill="#2a1622"/>`;
+    let t='';
+    for(let k=0;k<n;k++){ const x=44+k*((78-44)/(n-1)); t+=`<polygon points="${x.toFixed(1)},110 ${(x+5).toFixed(1)},${110+h} ${(x+10).toFixed(1)},110" fill="#fff"/>`; }
+    if(lv>=2){ const n2=(lv===2?2:3); for(let k=0;k<n2;k++){ const x=52+k*14; t+=`<polygon points="${x},120 ${x+5},${120-h+3} ${x+10},120" fill="#fff"/>`; } }
+    front+=t;
+  }
+
+  /* ---- SCARS ---- */
+  if(s.scars){
+    front+=`<g stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".8"><path d="M150,78 l14,20"/><path d="M150,90 l14,-10"/><path d="M108,100 l10,14"/></g>`;
+  }
+
+  /* ---- LIGHTNING (front bolts) ---- */
+  if(s.lightning){
+    const bolt=(p,d)=>`<polyline class="bolt" style="animation-delay:${d}s" points="${p}" fill="none" stroke="#eaffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    front+=bolt('40,46 56,40 48,60 66,54 46,86','0')+bolt('300,52 286,60 298,72 282,80 304,108','.06')+bolt('150,28 160,38 150,46 162,58','.12');
+  }
+
+  /* ---- CROWN ---- */
+  if(s.crown){
+    front+=`<g transform="translate(118,6)"><polygon points="-30,30 30,30 27,6 15,22 3,0 -9,22 -21,4 -30,22 Z" fill="#ffd23a" stroke="#c9871a" stroke-width="2.5" stroke-linejoin="round"/><rect x="-30" y="28" width="60" height="9" rx="3" fill="#ffce3a" stroke="#c9871a" stroke-width="2"/><circle cx="0" cy="6" r="4.5" fill="#ff4d6a" stroke="#c2384a" stroke-width="1.5"/><circle cx="-21" cy="11" r="3.2" fill="#54b6ff"/><circle cx="21" cy="11" r="3.2" fill="#54b6ff"/></g>`;
+  }
+
+  /* ---- SPARKLES ---- */
+  if(s.sparkles){
+    [[30,52],[332,62],[42,172],[322,38],[182,16],[300,150]].forEach((p,k)=>{
+      front+=`<g transform="translate(${p[0]},${p[1]})"><path class="spark" style="animation-delay:${(k*0.22).toFixed(2)}s" d="M0,-11 L3,-3 L11,0 L3,3 L0,11 L-3,3 L-11,0 L-3,-3 Z" fill="#fff7c4"/></g>`;
+    });
+  }
+
+  return `<svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg"><defs>
+    <linearGradient id="body${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.top}"/><stop offset=".55" stop-color="${s.body}"/><stop offset="1" stop-color="${s.belly}"/></linearGradient>
+    <linearGradient id="fire${uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe23a"/><stop offset=".5" stop-color="#ff7a1f"/><stop offset="1" stop-color="#ff3b1f"/></linearGradient>
+    <radialGradient id="wing${uid}" cx="50%" cy="50%" r="62%"><stop offset="0" stop-color="#fff3b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffb43a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="steel${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ebf2"/><stop offset=".5" stop-color="#aab6c6"/><stop offset="1" stop-color="#6c7888"/></linearGradient>
+    <filter id="soft${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs><g class="shark-anim">${back}${mid}${front}</g></svg>`;
+}
+
+/* ====================== PROBLEM GEN ====================== */
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+function makeOptions(ans){
+  const set=new Set([ans]);
+  const offs=shuffle([1,-1,2,-2,3,-3,10,-10,4]);
+  for(const o of offs){ if(set.size>=4) break; const v=ans+o; if(v>=0) set.add(v); }
+  let k=0; while(set.size<4){ if(k>=0) set.add(k); k++; }
+  return shuffle([...set]);
+}
+
+function newProblem(stg){
+  let a,b,ans,parts,speak;
+  const add=(x,y)=>{a=x;b=y;ans=x+y; parts=[String(x),'+',String(y),'=',{blank:true}]; speak=`${x} 더하기 ${y}는?`;};
+  const sub=(x,y)=>{a=x;b=y;ans=x-y; parts=[String(x),'−',String(y),'=',{blank:true}]; speak=`${x} 빼기 ${y}는?`;};
+
+  switch(stg){
+    case 1: { let x=rnd(1,4), y=rnd(1,4); add(x,y); break; }
+    case 2: { let x,y; do{x=rnd(2,6);y=rnd(1,5);}while(x+y>10||x+y<4); add(x,y); break; }
+    case 3: { let x,y; do{x=rnd(3,9);y=rnd(1,7);}while(x+y>10||x+y<6); add(x,y); break; }
+    case 4: { let x=rnd(4,10), y=rnd(1,x-1); sub(x,y); break; }
+    case 5: { let x=rnd(6,10), y=rnd(2,x-1); sub(x,y); break; }
+    case 6: { let x,y; do{x=rnd(4,12);y=rnd(2,9);}while(x+y>15||x+y<9); add(x,y); break; }
+    case 7: { let x=rnd(9,15), y=rnd(2,8); if(y>=x)y=x-1; sub(x,y); break; }
+    case 8: { let x,y; do{x=rnd(6,15);y=rnd(3,9);}while(x+y>20||x+y<12); add(x,y); break; }
+    case 9: { let x=rnd(12,20), y=rnd(3,10); if(y>=x)y=x-1; sub(x,y); break; }
+    case 10: {
+      const r=rnd(1,3);
+      if(r===1){ let x,y; do{x=rnd(8,15);y=rnd(4,9);}while(x+y>20); add(x,y); }
+      else if(r===2){ let x=rnd(13,20), y=rnd(4,10); if(y>=x)y=x-1; sub(x,y); }
+      else { // missing addend
+        let c=rnd(9,15), x=rnd(2,c-2); ans=c-x;
+        parts=[String(x),'+',{blank:true},'=',String(c)]; speak=`${x} 더하기 몇은 ${c}일까요?`;
+      }
+      break;
+    }
+    default: { add(rnd(1,4),rnd(1,4)); }
+  }
+  return {parts, answer:ans, speak, options:makeOptions(ans)};
+}
+
+/* ====================== RENDER ====================== */
+const $=id=>document.getElementById(id);
+
+function renderShark(boxId, stg){
+  const box=$(boxId);
+  box.innerHTML=sharkSVG(stg);
+  if(boxId==='sharkBox'){
+    const svg=box.querySelector('svg'), sc=STAGES[stg-1].scale;
+    if(svg) svg.style.width=`clamp(${Math.round(120*sc)}px, ${(24*sc).toFixed(1)}vh, ${Math.round(240*sc)}px)`;
+  }
+}
+
+function renderDots(){
+  const d=$('dots'); d.innerHTML='';
+  for(let i=0;i<5;i++){ const el=document.createElement('div'); el.className='dot'+(i<correctInStage?' on':''); d.appendChild(el); }
+}
+
+function updateHud(){
+  $('stageNum').textContent=stage;
+  $('stageName').textContent=STAGES[stage-1].name;
+  const pct=((stage-1)+correctInStage/5)/10*100;
+  $('overallFill').style.width=pct+'%';
+}
+
+function renderProblem(){
+  attempts=0; busy=false;
+  const eq=$('equation'); eq.innerHTML='';
+  problem.parts.forEach(p=>{
+    const sp=document.createElement('span');
+    if(typeof p==='object'&&p.blank){ sp.className='blank'; sp.id='blankBox'; sp.textContent='?'; }
+    else if(p==='+'||p==='−'||p==='='){ sp.className='op'; if(p==='=')sp.style.color='#7a99b5'; sp.textContent=p; }
+    else { sp.className='num'; sp.textContent=p; }
+    eq.appendChild(sp);
+  });
+  const wrap=$('answers'); wrap.innerHTML='';
+  problem.options.forEach(v=>{
+    const b=document.createElement('button');
+    b.className='ans'; b.textContent=v; b.onclick=()=>choose(v,b);
+    wrap.appendChild(b);
+  });
+  $('feedback').textContent=''; $('feedback').className='feedback';
+}
+
+/* ====================== GAME FLOW ====================== */
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); }
+
+function startGame(){
+  ensureAudio();
+  stage=1; correctInStage=0; totalCorrect=0;
+  showScreen('play');
+  renderShark('sharkBox',stage); renderDots(); updateHud();
+  problem=newProblem(stage); renderProblem();
+}
+
+function choose(val,btn){
+  if(busy) return;
+  if(val===problem.answer){
+    busy=true;
+    sCorrect();
+    document.querySelectorAll('.ans').forEach(b=>b.disabled=true);
+    btn.classList.add('right');
+    const bb=$('blankBox'); if(bb){ bb.textContent=problem.answer; bb.classList.add('filled'); }
+    const fb=$('feedback'); fb.textContent=PRAISE[rnd(0,PRAISE.length-1)]; fb.className='feedback good';
+    correctInStage++; totalCorrect++;
+    renderDots(); updateHud();
+    setTimeout(()=>{
+      if(correctInStage>=5){
+        if(stage>=10){ winGame(); }
+        else { runEvolve(); }
+      } else {
+        problem=newProblem(stage); renderProblem();
+      }
+    },820);
+  } else {
+    attempts++;
+    sWrong();
+    btn.classList.add('wrong');
+    btn.disabled=true;
+    const fb=$('feedback'); fb.textContent=NUDGE[rnd(0,NUDGE.length-1)]; fb.className='feedback bad';
+    setTimeout(()=>btn.classList.remove('wrong'),420);
+    if(attempts>=2){
+      document.querySelectorAll('.ans').forEach(b=>{ if(Number(b.textContent)===problem.answer) b.classList.add('hint'); });
+    }
+  }
+}
+
+function runEvolve(){
+  const next=stage+1;
+  $('evolve').classList.add('show');
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  renderShark('evolveShark',next);
+  $('evolveTitle').textContent = (next===10)?'⚡ 울트라 진화!! ⚡':'✨ 진화! ✨';
+  $('evolveName').textContent = STAGES[next-1].name;
+  sEvolve();
+  confetti(next===10?60:34);
+  setTimeout(()=>{
+    stage=next; correctInStage=0;
+    renderShark('sharkBox',stage); renderDots(); updateHud();
+    $('evolve').classList.remove('show');
+    problem=newProblem(stage); renderProblem();
+  }, 2300);
+}
+
+function winGame(){
+  renderShark('winShark',10);
+  $('winStat').textContent=`총 ${totalCorrect}문제를 맞혔어요! 🐳`;
+  showScreen('win');
+  sWin();
+  confetti(90);
+  setTimeout(()=>confetti(60),700);
+  setTimeout(()=>confetti(60),1500);
+}
+
+/* ====================== CONFETTI ====================== */
+function confetti(n){
+  const fx=$('fx');
+  const cols=['#ffd23a','#ff7a59','#13b6c9','#7c5fd4','#54d44a','#ffffff','#ff5d9e'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=cols[Math.floor(Math.random()*cols.length)];
+    const w=6+Math.random()*10; c.style.width=w+'px'; c.style.height=(w+Math.random()*8)+'px';
+    c.style.animationDuration=(2.2+Math.random()*2.2)+'s';
+    c.style.animationDelay=(Math.random()*0.4)+'s';
+    if(Math.random()<.5) c.style.borderRadius='50%';
+    fx.appendChild(c);
+    setTimeout(()=>c.remove(),5200);
+  }
+}
+
+/* ====================== OCEAN BUILD ====================== */
+function buildOcean(){
+  const ocean=$('ocean');
+  for(let i=0;i<18;i++){
+    const b=document.createElement('div'); b.className='bubble';
+    const sz=6+Math.random()*18; b.style.width=sz+'px'; b.style.height=sz+'px';
+    b.style.left=Math.random()*100+'vw';
+    b.style.animationDuration=(6+Math.random()*9)+'s';
+    b.style.animationDelay=(-Math.random()*12)+'s';
+    ocean.appendChild(b);
+  }
+  const fishEmo=['🐠','🐟','🐡','🐠','🐟'];
+  for(let i=0;i<6;i++){
+    const f=document.createElement('div'); f.className='fish';
+    f.textContent=fishEmo[i%fishEmo.length];
+    f.style.top=(8+Math.random()*64)+'vh';
+    f.style.fontSize=(20+Math.random()*22)+'px';
+    const dur=(18+Math.random()*18)+'s';
+    const dir=Math.random()<.5?'swimR':'swimL';
+    f.style.animation=`${dir} ${dur} linear infinite`;
+    f.style.animationDelay=(-Math.random()*20)+'s';
+    ocean.appendChild(f);
+  }
+  const floor=$('floor');
+  for(let i=0;i<7;i++){
+    const w=document.createElement('div'); w.className='weed';
+    w.style.left=(2+Math.random()*96)+'%';
+    w.style.height=(40+Math.random()*90)+'px';
+    w.style.width=(10+Math.random()*8)+'px';
+    w.style.animationDuration=(3.5+Math.random()*3)+'s';
+    w.style.animationDelay=(-Math.random()*3)+'s';
+    w.style.opacity=.55+Math.random()*0.35;
+    floor.appendChild(w);
+  }
+  for(let i=0;i<4;i++){
+    const r=document.createElement('div'); r.className='rock';
+    const ww=60+Math.random()*120; r.style.width=ww+'px'; r.style.height=(ww*0.5)+'px';
+    r.style.left=(Math.random()*88)+'%';
+    floor.appendChild(r);
+  }
+}
+
+/* ====================== INIT ====================== */
+function toggleSound(){
+  muted=!muted;
+  $('soundBtn').textContent=muted?'🔇':'🔊';
+  if(!muted) ensureAudio();
+  if(muted && 'speechSynthesis' in window){ try{window.speechSynthesis.cancel();}catch(e){} }
+}
+
+buildOcean();
+renderShark('startShark',1);
+$('startBtn').onclick=startGame;
+$('againBtn').onclick=startGame;
+$('soundBtn').onclick=toggleSound;
+$('listenBtn').onclick=speakProblem;
+</script>
+</body>
+</html>

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>소리 탐정 · Sound Detective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#3a3c86; --bg2:#23244f; --bg3:#1a1b3d;
+    --paper:#fff8ec; --paper-edge:#f0e4cc;
+    --ink:#23244f; --ink-soft:#5a5c8a;
+    --gold:#ffc23c; --gold-deep:#f0a91e;
+    --sky:#43c1f2; --sky-deep:#2aa7da;
+    --mint:#34d399; --mint-deep:#1faf7e;
+    --coral:#ff7a6b; --coral-deep:#ee5a4b;
+    --shadow: 0 10px 0 rgba(0,0,0,.18);
+    --word-font: 'Baloo 2', 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', sans-serif;
+    --ui-font: 'Nunito', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; }
+  body{
+    font-family:var(--ui-font);
+    color:#fff;
+    background:
+      radial-gradient(120% 90% at 50% -10%, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+    min-height:100%;
+    display:flex; align-items:center; justify-content:center;
+    padding:16px;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background-image: radial-gradient(rgba(255,255,255,.06) 1.2px, transparent 1.3px);
+    background-size: 22px 22px;
+  }
+  .wrap{ width:100%; max-width:520px; position:relative; z-index:1; }
+
+  .card{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:28px;
+    border:3px solid var(--paper-edge);
+    box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 2px 0 #fff;
+    padding:22px 20px 24px;
+  }
+  .hidden{ display:none !important; }
+
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  .btn{
+    font-family:var(--word-font); font-weight:700;
+    border-radius:18px; padding:15px 18px; font-size:19px;
+    color:#fff; box-shadow:var(--shadow); transition:transform .08s ease, box-shadow .08s ease;
+    border:none; letter-spacing:.2px;
+  }
+  .btn:active{ transform:translateY(6px); box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  .btn:focus-visible{ outline:4px solid #fff; outline-offset:3px; }
+  .btn-sky{ background:linear-gradient(#56cbf7,var(--sky)); box-shadow:0 10px 0 var(--sky-deep); }
+  .btn-gold{ background:linear-gradient(#ffce5e,var(--gold)); color:var(--ink); box-shadow:0 10px 0 var(--gold-deep); }
+  .btn-mint{ background:linear-gradient(#52e0ad,var(--mint)); box-shadow:0 10px 0 var(--mint-deep); }
+  .btn-ghost{ background:#fff; color:var(--ink); box-shadow:0 8px 0 #e7dcc4; border:2px solid #efe3c9; }
+
+  /* ---------- start screen ---------- */
+  #start{ text-align:center; }
+  .badge-hero{
+    width:104px; height:104px; margin:2px auto 6px; border-radius:50%;
+    background:radial-gradient(circle at 50% 35%, #ffe49a, var(--gold) 70%);
+    box-shadow:0 10px 0 var(--gold-deep), inset 0 4px 8px rgba(255,255,255,.6);
+    display:flex; align-items:center; justify-content:center; font-size:54px;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(-4deg);} 50%{ transform:translateY(-8px) rotate(4deg);} }
+  .title{
+    font-family:var(--word-font); font-weight:800; color:var(--ink);
+    font-size:38px; margin:6px 0 2px; line-height:1.05;
+  }
+  .title .en{ display:block; font-size:16px; color:var(--gold-deep); letter-spacing:3px; margin-top:2px; }
+  .subtitle{ color:var(--ink-soft); font-weight:700; font-size:15px; margin:8px 4px 12px; }
+  .credit{
+    display:inline-block; font-family:var(--word-font); font-weight:700; font-size:14px;
+    color:var(--gold-deep); background:#fff; border:2px solid #f0e0bd; border-radius:99px;
+    padding:7px 16px; margin:0 0 18px; box-shadow:0 4px 0 #ece0c4;
+  }
+  .credit::before{ content:"🏡 "; }
+  .pick-label{
+    text-align:left; font-weight:800; color:var(--ink); font-size:15px;
+    margin:4px 4px 10px; display:flex; align-items:center; gap:7px;
+  }
+  .pick-label::before{ content:"🗂️"; }
+  .focus-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px; }
+  .focus{
+    text-align:left; background:#fff; border:2.5px solid #efe3c9; border-radius:16px;
+    padding:12px 12px; color:var(--ink); box-shadow:0 6px 0 #e7dcc4; transition:transform .08s;
+  }
+  .focus:active{ transform:translateY(4px); box-shadow:0 2px 0 #e7dcc4; }
+  .focus.sel{ border-color:var(--sky); box-shadow:0 6px 0 var(--sky-deep); background:#effbff; }
+  .focus .lvl{ display:block; font-size:11px; font-weight:800; letter-spacing:.2px; margin-bottom:3px; }
+  .focus .lvl.e1{ color:var(--mint-deep); }
+  .focus .lvl.e2{ color:#d99a00; }
+  .focus .lvl.e3{ color:#e07a1e; }
+  .focus .lvl.e4{ color:var(--coral-deep); }
+  .focus .ko{ font-weight:800; font-size:15px; display:block; }
+  .focus .ex{ font-family:var(--word-font); font-weight:600; font-size:13.5px; color:var(--ink-soft); margin-top:2px; }
+  .focus.full{ grid-column:1 / -1; }
+  .focus.full .ex{ font-family:var(--ui-font); font-size:12.5px; }
+  .start-btn{ width:100%; font-size:23px; padding:18px; margin-top:14px; }
+  .start-btn::before{ content:"🔎 "; }
+
+  /* ---------- game screen ---------- */
+  .topbar{ display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .rankchip{
+    flex:1; background:#fff; border:2px solid #efe3c9; border-radius:14px;
+    padding:8px 12px; display:flex; align-items:center; gap:9px; box-shadow:0 5px 0 #e7dcc4; min-width:0;
+  }
+  .rankchip .face{ font-size:24px; }
+  .rankchip .meta{ min-width:0; }
+  .rankchip .rk{ font-weight:800; color:var(--ink); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rankbar{ height:7px; background:#eee2c9; border-radius:99px; margin-top:4px; overflow:hidden; }
+  .rankbar > i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--gold),var(--gold-deep)); border-radius:99px; transition:width .5s ease; }
+  .stat{ background:#fff; border:2px solid #efe3c9; border-radius:14px; padding:8px 11px; text-align:center; box-shadow:0 5px 0 #e7dcc4; }
+  .stat b{ display:block; font-family:var(--word-font); font-size:20px; color:var(--ink); line-height:1; }
+  .stat span{ font-size:11px; color:var(--ink-soft); font-weight:700; }
+  .home{ background:#fff; border:2px solid #efe3c9; border-radius:14px; width:42px; height:42px; font-size:20px; box-shadow:0 5px 0 #e7dcc4; }
+
+  .case-no{ text-align:center; font-weight:800; color:var(--ink-soft); font-size:13px; letter-spacing:.5px; margin:2px 0 10px; }
+
+  .evidence{
+    background:linear-gradient(180deg,#2f3170,#262858);
+    border-radius:22px; padding:18px 16px 16px; text-align:center; color:#fff;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
+    position:relative; overflow:hidden;
+  }
+  .evidence .tag{ font-weight:800; font-size:12px; letter-spacing:2px; color:var(--gold); }
+  .sound-btn{
+    width:128px; height:128px; border-radius:50%; margin:12px auto 6px;
+    background:radial-gradient(circle at 50% 35%, #76d6fb, var(--sky) 72%);
+    box-shadow:0 9px 0 var(--sky-deep), inset 0 5px 10px rgba(255,255,255,.5);
+    display:flex; align-items:center; justify-content:center; font-size:54px; color:#fff;
+    position:relative; transition:transform .08s;
+  }
+  .sound-btn:active{ transform:translateY(6px); box-shadow:0 3px 0 var(--sky-deep), inset 0 5px 10px rgba(255,255,255,.5); }
+  .sound-btn .ring{
+    position:absolute; inset:-6px; border-radius:50%; border:4px solid rgba(255,255,255,.55);
+    opacity:0;
+  }
+  .sound-btn.playing .ring{ animation: sonar 1s ease-out infinite; }
+  .sound-btn.playing .ring.r2{ animation-delay:.35s; }
+  @keyframes sonar{ 0%{ transform:scale(1); opacity:.7; } 100%{ transform:scale(1.45); opacity:0; } }
+  .sound-cap{ font-weight:800; font-size:14px; color:#dfe2ff; margin-top:2px; }
+  .mini-row{ display:flex; gap:8px; justify-content:center; margin-top:12px; }
+  .mini{
+    background:rgba(255,255,255,.14); color:#fff; border:2px solid rgba(255,255,255,.28);
+    border-radius:13px; padding:8px 14px; font-weight:800; font-size:14px; backdrop-filter:blur(2px);
+  }
+  .mini:active{ transform:translateY(3px); }
+  .hint-box{ margin-top:12px; min-height:0; }
+  .hint-card{
+    display:inline-flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,.12); border:2px dashed rgba(255,255,255,.4);
+    border-radius:14px; padding:8px 14px;
+  }
+  .hint-card .emo{ font-size:30px; }
+  .hint-card .mean{ font-weight:800; color:#fff; font-size:15px; }
+  .audio-tip{ color:#cfd2ff; font-weight:700; font-size:11.5px; margin-top:10px; }
+  .audio-warn{
+    margin-top:10px; background:rgba(255,123,107,.22); border:2px solid rgba(255,123,107,.6);
+    color:#ffe6e1; font-weight:700; font-size:12px; border-radius:12px; padding:9px 12px; line-height:1.55;
+  }
+
+  .lineup-label{ text-align:center; font-weight:800; color:var(--ink); font-size:15px; margin:16px 0 11px; }
+  .lineup-label .small{ display:block; font-size:12px; color:var(--ink-soft); font-weight:700; margin-top:1px; }
+  .suspects{ display:flex; flex-direction:column; gap:11px; }
+  .suspect{
+    position:relative; background:#fff; border:3px solid #e9dcc1; border-radius:18px;
+    padding:16px 18px; display:flex; align-items:center; gap:14px;
+    box-shadow:0 8px 0 #e2d5ba; transition:transform .09s, box-shadow .09s, border-color .15s, background .15s;
+  }
+  .suspect:active{ transform:translateY(4px); box-shadow:0 4px 0 #e2d5ba; }
+  .suspect:focus-visible{ outline:4px solid var(--sky); outline-offset:2px; }
+  .suspect .num{
+    flex:none; width:34px; height:34px; border-radius:10px; background:#eef0ff; color:#4a4c95;
+    display:flex; align-items:center; justify-content:center; font-family:var(--word-font); font-weight:800; font-size:17px;
+    border:2px solid #d9dcff;
+  }
+  .suspect .spell{
+    font-family:var(--word-font); font-weight:700; font-size:30px; color:var(--ink);
+    letter-spacing:1px; flex:1; text-align:left;
+  }
+  .suspect .stamp{
+    position:absolute; right:12px; top:50%; transform:translateY(-50%) rotate(-12deg) scale(.4);
+    font-weight:900; font-size:13px; padding:5px 10px; border-radius:8px; opacity:0; pointer-events:none;
+    border:3px solid; letter-spacing:1px;
+  }
+  .suspect.correct{ background:#eafff5; border-color:var(--mint); box-shadow:0 8px 0 var(--mint-deep); }
+  .suspect.correct .stamp.caught{ color:var(--mint-deep); border-color:var(--mint-deep); opacity:1; transform:translateY(-50%) rotate(-12deg) scale(1); transition:transform .25s cubic-bezier(.2,1.4,.4,1), opacity .15s; }
+  .suspect.wrong{ background:#fff1ef; border-color:var(--coral); box-shadow:0 8px 0 var(--coral-deep); animation: shakeX .4s; }
+  .suspect.wrong .stamp.x{ color:var(--coral-deep); border-color:var(--coral-deep); opacity:1; transform:translateY(-50%) rotate(-12deg) scale(1); transition:transform .2s, opacity .15s; }
+  .suspect.dim{ opacity:.45; }
+  .suspect[disabled]{ cursor:default; }
+  @keyframes shakeX{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-8px);} 40%{ transform:translateX(7px);} 60%{ transform:translateX(-5px);} 80%{ transform:translateX(4px);} }
+
+  .feedback{ text-align:center; margin-top:16px; min-height:30px; }
+  .feedback .msg{ font-family:var(--word-font); font-weight:800; font-size:21px; }
+  .feedback .msg.good{ color:var(--mint-deep); }
+  .feedback .msg.bad{ color:var(--coral-deep); }
+  .feedback .sub{ font-weight:700; font-size:13px; color:var(--ink-soft); margin-top:2px; }
+  .next-btn{ width:100%; font-size:21px; padding:16px; margin-top:12px; }
+  .next-btn::after{ content:" →"; }
+
+  .loading{ text-align:center; color:var(--ink-soft); font-weight:800; padding:30px 10px; }
+  .loading .spin{ font-size:34px; display:inline-block; animation: spin 1.1s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+
+  .rankup{
+    position:fixed; left:50%; top:18%; transform:translateX(-50%) scale(.6); z-index:50;
+    background:linear-gradient(#ffce5e,var(--gold)); color:var(--ink);
+    font-family:var(--word-font); font-weight:800; border-radius:20px; padding:16px 26px;
+    box-shadow:0 14px 30px rgba(0,0,0,.4); text-align:center; opacity:0; pointer-events:none;
+  }
+  .rankup.show{ animation: pop 2.2s ease forwards; }
+  .rankup .big{ font-size:26px; display:block; }
+  .rankup .lbl{ font-size:13px; color:#6a5410; }
+  @keyframes pop{
+    0%{ opacity:0; transform:translateX(-50%) scale(.5);}
+    12%{ opacity:1; transform:translateX(-50%) scale(1.08);}
+    20%{ transform:translateX(-50%) scale(1);}
+    80%{ opacity:1; transform:translateX(-50%) scale(1);}
+    100%{ opacity:0; transform:translateX(-50%) scale(.9) translateY(-12px);}
+  }
+
+  .confetti{ position:fixed; top:-20px; z-index:40; font-size:20px; pointer-events:none; will-change:transform; }
+  @keyframes fall{ to{ transform:translateY(110vh) rotate(540deg); opacity:.9; } }
+
+  .footnote{ text-align:center; color:rgba(255,255,255,.5); font-size:11px; font-weight:700; margin-top:14px; }
+
+  @media (max-width:380px){
+    .title{ font-size:32px; } .suspect .spell{ font-size:26px; }
+    .focus .ko{ font-size:15px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .badge-hero, .sound-btn.playing .ring, .rankup.show, .loading .spin{ animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== START ===================== -->
+  <section id="start" class="card">
+    <div class="badge-hero">🕵️</div>
+    <h1 class="title">소리 탐정<span class="en">SOUND DETECTIVE</span></h1>
+    <p class="subtitle">소리를 듣고, 진짜 단어를 찾아 잡아라!<br>똑같이 생긴 용의자들 속에서 범인은 단 하나 🔍</p>
+    <div class="credit">제작자: 꽃마을 공동체</div>
+
+    <div class="pick-label">오늘의 사건을 골라요</div>
+    <div class="focus-grid" id="focusGrid">
+      <button class="focus sel" data-focus="short">
+        <span class="lvl e1">⭐ 쉬움</span>
+        <span class="ko">짧은 단어</span><span class="ex">cat · dog · cup</span>
+      </button>
+      <button class="focus" data-focus="blend">
+        <span class="lvl e2">⭐⭐ 보통</span>
+        <span class="ko">길어진 단어</span><span class="ex">frog · stop · drum</span>
+      </button>
+      <button class="focus" data-focus="digraph">
+        <span class="lvl e3">⭐⭐⭐ 어려움</span>
+        <span class="ko">특별한 소리</span><span class="ex">ship · fish · duck</span>
+      </button>
+      <button class="focus" data-focus="magice">
+        <span class="lvl e4">⭐⭐⭐⭐ 도전</span>
+        <span class="ko">마법의 e</span><span class="ex">cake · bike · kite</span>
+      </button>
+      <button class="focus full" data-focus="mix">
+        <span class="ko">🎲 전체 사건 (랜덤)</span><span class="ex">위 단어들이 골고루 나와요</span>
+      </button>
+    </div>
+
+    <button class="btn btn-gold start-btn" id="startBtn">수사 시작!</button>
+    <p class="footnote">소리가 안 들리면 기기 음량을 켜 주세요 · 헤드폰 추천 🎧</p>
+  </section>
+
+  <!-- ===================== GAME ===================== -->
+  <section id="game" class="card hidden">
+    <div class="topbar">
+      <button class="home" id="homeBtn" title="처음으로">🏠</button>
+      <div class="rankchip">
+        <span class="face" id="rankFace">🐣</span>
+        <div class="meta">
+          <div class="rk" id="rankName">신참 탐정</div>
+          <div class="rankbar"><i id="rankBar"></i></div>
+        </div>
+      </div>
+      <div class="stat"><b id="scoreVal">0</b><span>해결</span></div>
+      <div class="stat"><b id="streakVal">0🔥</b><span>연속</span></div>
+    </div>
+
+    <div class="case-no" id="caseNo">사건 #1</div>
+
+    <div id="qArea">
+      <div class="evidence">
+        <div class="tag">🔊 단서: 이 소리를 잘 들어봐</div>
+        <button class="sound-btn" id="soundBtn" title="단어 듣기">
+          <span class="ring"></span><span class="ring r2"></span>🔊
+        </button>
+        <div class="sound-cap">탭하면 다시 들려줘요</div>
+        <div class="mini-row">
+          <button class="mini" id="slowBtn">🐌 천천히</button>
+          <button class="mini" id="hintBtn">💡 힌트</button>
+        </div>
+        <div class="hint-box" id="hintBox"></div>
+        <div class="audio-tip" id="audioTip">🔈 안 들리면 음량을 켜고 🔊를 다시 탭하세요</div>
+        <div class="audio-warn hidden" id="audioWarn">소리가 계속 안 나오면, 받은 파일을 <b>크롬·사파리</b>에서 직접 열어 보세요. (아이폰은 측면 <b>무음 스위치</b>도 확인!) 그동안은 💡 힌트로 진행할 수 있어요.</div>
+      </div>
+
+      <div class="lineup-label">누가 진짜일까?<span class="small">철자가 맞는 단어를 탭해서 잡아라 👆</span></div>
+      <div class="suspects" id="suspects"></div>
+
+      <div class="feedback" id="feedback"></div>
+      <button class="btn btn-mint next-btn hidden" id="nextBtn">다음 사건</button>
+    </div>
+
+    <div id="loadArea" class="loading hidden">
+      <div class="spin">🔍</div>
+      <div style="margin-top:8px">탐정이 새 사건을 준비하는 중…</div>
+    </div>
+  </section>
+
+  <div class="rankup" id="rankUp">
+    <span class="big" id="rankUpFace">🎖️</span>
+    <span class="big" id="rankUpName">정식 탐정</span>
+    <span class="lbl">승급! 축하해요 탐정님</span>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- focus config + fallback word bank ---------------- */
+  const FOCI = {
+    short: {
+      aiLabel: "short-vowel CVC words like cat, dog, pig, cup, bed (distractors change ONLY the middle vowel)",
+      bank: [
+        ["cat","🐱","야옹 우는 동물",["cat","cot","cut"],"cat"],
+        ["dog","🐶","멍멍 짖는 동물",["dog","dig","dug"],"dog"],
+        ["pig","🐷","꿀꿀 동물",["pig","peg","pug"],"pig"],
+        ["sun","☀️","하늘의 해",["sun","sin","sen"],"sun"],
+        ["bed","🛏️","잠자는 곳",["bed","bad","bud"],"bed"],
+        ["hat","🎩","머리에 쓰는 것",["hat","hot","hut"],"hat"],
+        ["cup","☕","물 마시는 것",["cup","cap","cop"],"cup"],
+        ["bug","🐛","작은 벌레",["bug","big","bag"],"bug"],
+        ["fox","🦊","꾀 많은 동물",["fox","fix","fax"],"fox"],
+        ["net","🥅","공 들어가는 그물",["net","nut","not"],"net"],
+        ["pen","🖊️","글씨 쓰는 것",["pen","pan","pin"],"pen"],
+        ["map","🗺️","길 찾는 지도",["map","mop","mup"],"map"]
+      ]
+    },
+    blend: {
+      aiLabel: "consonant-blend words like frog, stop, clap, drum, flag (distractors keep the blend, change the vowel)",
+      bank: [
+        ["frog","🐸","개굴개굴 동물",["frog","flog","frag"],"frog"],
+        ["stop","🛑","멈춤 표지판",["stop","step","stip"],"stop"],
+        ["clap","👏","짝짝 박수",["clap","clip","clop"],"clap"],
+        ["drum","🥁","둥둥 치는 악기",["drum","dram","drim"],"drum"],
+        ["star","⭐","밤하늘에 반짝",["star","stir","stor"],"star"],
+        ["flag","🚩","바람에 펄럭",["flag","flog","flug"],"flag"],
+        ["crab","🦀","집게발 동물",["crab","crib","crob"],"crab"],
+        ["swim","🏊","물에서 헤엄",["swim","swam","swom"],"swim"],
+        ["sled","🛷","눈 위를 타는 것",["sled","slid","slod"],"sled"],
+        ["plug","🔌","콘센트에 꽂는 것",["plug","plog","plag"],"plug"],
+        ["grass","🌱","초록 풀",["grass","gress","griss"],"grass"],
+        ["train","🚂","칙칙폭폭",["train","tren","trin"],"train"]
+      ]
+    },
+    digraph: {
+      aiLabel: "consonant-digraph words with sh/ch/th/wh/ck like ship, fish, duck, bath, whale (distractors change the digraph or vowel)",
+      bank: [
+        ["ship","🚢","바다 위 큰 배",["ship","chip","shop"],"ship"],
+        ["fish","🐟","물속 동물",["fish","fash","fush"],"fish"],
+        ["duck","🦆","꽥꽥 우는 새",["duck","dock","deck"],"duck"],
+        ["bath","🛁","목욕하는 것",["bath","bash","both"],"bath"],
+        ["whale","🐋","바다의 큰 동물",["whale","wale","while"],"whale"],
+        ["sock","🧦","발에 신는 것",["sock","sack","sick"],"sock"],
+        ["brush","🪥","이 닦는 칫솔",["brush","brash","brosh"],"brush"],
+        ["chick","🐤","삐악삐악 병아리",["chick","check","chuck"],"chick"],
+        ["shell","🐚","바닷가 조개껍질",["shell","shall","shull"],"shell"],
+        ["clock","🕐","시간 알려주는 것",["clock","click","cluck"],"clock"],
+        ["cheese","🧀","쥐가 좋아하는 것",["cheese","chease","cheez"],"cheese"],
+        ["thumb","👍","엄지손가락",["thumb","thomb","thum"],"thumb"]
+      ]
+    },
+    magice: {
+      aiLabel: "magic-e / silent-e long-vowel words like cake, bike, kite, nose, cube (distractors drop the silent e or misspell it)",
+      bank: [
+        ["cake","🍰","달콤한 케이크",["cake","cak","cack"],"cake"],
+        ["bike","🚲","두 바퀴로 타는 것",["bike","bik","byke"],"bike"],
+        ["kite","🪁","하늘에 날리는 연",["kite","kit","kyte"],"kite"],
+        ["nose","👃","냄새 맡는 곳",["nose","nos","noze"],"nose"],
+        ["cube","🧊","네모난 얼음",["cube","cub","kube"],"cube"],
+        ["rose","🌹","빨간 꽃",["rose","ros","roze"],"rose"],
+        ["bone","🦴","개가 좋아하는 뼈",["bone","bon","boan"],"bone"],
+        ["five","5️⃣","숫자 5",["five","fiv","fife"],"five"],
+        ["snake","🐍","스르르 기는 동물",["snake","snak","snaik"],"snake"],
+        ["cape","🦸","영웅의 망토",["cape","cap","caip"],"cape"],
+        ["plane","✈️","하늘 나는 것",["plane","plan","plaan"],"plane"],
+        ["grapes","🍇","보라색 과일",["grapes","graps","graips"],"grapes"]
+      ]
+    }
+  };
+  FOCI.mix = { aiLabel:"a mix of CVC, consonant blends, digraphs, and magic-e words", bank: [] };
+  ["short","blend","digraph","magice"].forEach(k=>{ FOCI.mix.bank = FOCI.mix.bank.concat(FOCI[k].bank); });
+
+  const RANKS = [
+    {min:0,  face:"🐣", name:"신참 탐정"},
+    {min:5,  face:"🔍", name:"수습 탐정"},
+    {min:10, face:"🕵️", name:"정식 탐정"},
+    {min:18, face:"🎖️", name:"특별 수사관"},
+    {min:30, face:"🏆", name:"명탐정"},
+    {min:45, face:"👑", name:"전설의 탐정"}
+  ];
+  function rankFor(score){ let r=RANKS[0]; for(const x of RANKS){ if(score>=x.min) r=x; } return r; }
+  function nextRankMin(score){ for(const x of RANKS){ if(x.min>score) return x.min; } return RANKS[RANKS.length-1].min; }
+
+  /* ---------------- state ---------------- */
+  const S = { focus:"short", score:0, streak:0, caseNo:0, queue:[], recent:[], answered:false, fetching:false, current:null };
+  const $ = id => document.getElementById(id);
+  const startEl=$("start"), gameEl=$("game");
+
+  /* ---------------- speech (hardened for sandboxed iframes) ---------------- */
+  const TTS = ('speechSynthesis' in window);
+  let voices = [], voicesReady = false, unlocked = false, sawAudio = false;
+
+  function loadVoices(){
+    if(!TTS) return;
+    try{ const v = window.speechSynthesis.getVoices() || []; if(v.length){ voices=v; voicesReady=true; } }catch(e){}
+  }
+  if(TTS){
+    loadVoices();
+    try{ window.speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
+    let tries=0; const pv=setInterval(()=>{ loadVoices(); if(voicesReady || ++tries>20) clearInterval(pv); }, 250);
+    setInterval(()=>{ try{ if(window.speechSynthesis.speaking) window.speechSynthesis.resume(); }catch(e){} }, 4000);
+  }
+
+  function pickVoice(){
+    if(!voices.length) loadVoices();
+    return voices.find(v=>/en[-_]US/i.test(v.lang) && /samantha|google|natural|aria|zira|jenny|female/i.test(v.name))
+        || voices.find(v=>/en[-_]US/i.test(v.lang))
+        || voices.find(v=>/^en/i.test(v.lang))
+        || null;
+  }
+
+  // prime the speech engine inside a real user gesture (required on iOS / some Chrome)
+  function unlockSpeech(){
+    if(!TTS || unlocked) return;
+    unlocked = true;
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+      window.speechSynthesis.resume();
+    }catch(e){}
+  }
+  document.addEventListener("pointerdown", unlockSpeech);
+  document.addEventListener("touchstart", unlockSpeech, { passive:true });
+
+  function showAudioWarn(){ const w=$("audioWarn"); if(w) w.classList.remove("hidden"); }
+
+  function speak(text, rate){
+    if(!TTS){ showAudioWarn(); revealHint(); return; }
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang="en-US"; u.rate=rate||0.9; u.pitch=1.05; u.volume=1;
+      const v=pickVoice(); if(v) u.voice=v;
+      const sb=$("soundBtn"); if(sb) sb.classList.add("playing");
+      let started=false;
+      u.onstart=()=>{ started=true; sawAudio=true; };
+      u.onend  =()=>{ if(sb) sb.classList.remove("playing"); };
+      u.onerror=()=>{ if(sb) sb.classList.remove("playing"); if(!sawAudio){ showAudioWarn(); revealHint(); } };
+      window.speechSynthesis.speak(u);
+      window.speechSynthesis.resume();
+      // if nothing ever started playing, surface the visual hint + tip
+      setTimeout(()=>{ if(!started && !sawAudio){ if(sb) sb.classList.remove("playing"); showAudioWarn(); revealHint(); } }, 1500);
+    }catch(e){ showAudioWarn(); revealHint(); }
+  }
+
+  /* ---------------- question handling ---------------- */
+  function normalizeQ(arr){
+    if(Array.isArray(arr)){ return { word:arr[0], emoji:arr[1], hintKo:arr[2], options:arr[3].slice(), answer:arr[4] }; }
+    return arr;
+  }
+  function validQ(q){
+    if(!q || typeof q.word!=="string" || typeof q.answer!=="string") return false;
+    if(!q.emoji || !q.hintKo) return false;
+    if(!Array.isArray(q.options) || q.options.length!==3) return false;
+    const opts = q.options.map(o=>String(o).toLowerCase().trim());
+    if(new Set(opts).size!==3) return false;
+    const ans = String(q.answer).toLowerCase().trim();
+    if(opts.indexOf(ans)<0) return false;
+    q.options=opts; q.answer=ans; q.word=String(q.word).toLowerCase().trim();
+    return true;
+  }
+  function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+  function seedQueue(){ S.queue = shuffle(FOCI[S.focus].bank).map(normalizeQ).filter(validQ); }
+  function pickFromBankAvoidingRecent(){
+    const pool = shuffle(FOCI[S.focus].bank).map(normalizeQ).filter(validQ);
+    return pool.find(q=> S.recent.indexOf(q.word)<0) || pool[0];
+  }
+
+  async function fetchMore(){
+    if(S.fetching || S.queue.length>=4) return;
+    S.fetching = true;
+    try{
+      const f = FOCI[S.focus];
+      const prompt =
+        "You are creating English phonics questions for Korean elementary students in grades 3-4 (ages 8-10).\n" +
+        "It's a \"sound detective\" game: the student hears one English word and must pick the correctly spelled word from 3 choices.\n" +
+        "Make 6 questions for this phonics focus: " + f.aiLabel + ".\n" +
+        "For EACH question give:\n" +
+        "- \"word\": a very common, simple English word fitting the focus that has a clear matching emoji\n" +
+        "- \"emoji\": a single emoji for that word\n" +
+        "- \"hintKo\": a 2-5 word Korean meaning hint\n" +
+        "- \"options\": exactly 3 lowercase spellings = the correct word + 2 wrong spellings that differ from the correct word ONLY in the focus feature. Distractors must NOT be a homophone of the correct word.\n" +
+        "- \"answer\": the correct spelling, exactly matching one of options\n" +
+        "Avoid proper nouns and anything not kid-appropriate. Avoid words without an obvious emoji. Vary the words.\n" +
+        "Return ONLY a JSON object, no markdown fences, no commentary:\n" +
+        "{\"questions\":[{\"word\":\"cat\",\"emoji\":\"🐱\",\"hintKo\":\"야옹 동물\",\"options\":[\"cat\",\"cot\",\"cut\"],\"answer\":\"cat\"}]}";
+
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ model:"claude-sonnet-4-6", max_tokens:1000, messages:[{ role:"user", content: prompt }] })
+      });
+      const data = await res.json();
+      let text = (data.content||[]).map(c=> c && c.text ? c.text : "").join("").trim();
+      text = text.replace(/```json/gi,"").replace(/```/g,"").trim();
+      const a=text.indexOf("{"), b=text.lastIndexOf("}");
+      if(a>=0 && b>a) text = text.slice(a, b+1);
+      const obj = JSON.parse(text);
+      const got = (obj.questions||[]).filter(validQ);
+      const seen = new Set(S.queue.map(q=>q.word).concat(S.recent));
+      got.forEach(q=>{ if(!seen.has(q.word)){ S.queue.push(q); seen.add(q.word); } });
+    }catch(e){ /* fall back to the built-in bank */ }
+    finally{ S.fetching = false; }
+  }
+
+  function nextQuestion(){
+    let q = S.queue.shift();
+    if(!q) q = pickFromBankAvoidingRecent();
+    S.current=q; S.answered=false; S.caseNo+=1;
+    S.recent.push(q.word); if(S.recent.length>14) S.recent.shift();
+    renderQuestion(q);
+    fetchMore();
+    speak(q.word, 0.9);   // called synchronously within the click gesture
+  }
+
+  function renderQuestion(q){
+    $("loadArea").classList.add("hidden");
+    $("qArea").classList.remove("hidden");
+    $("caseNo").textContent = "사건 #" + S.caseNo;
+    $("hintBox").innerHTML = "";
+    $("feedback").innerHTML = "";
+    $("nextBtn").classList.add("hidden");
+
+    const order = shuffle([0,1,2]);
+    const host = $("suspects"); host.innerHTML = "";
+    order.forEach((optIdx, i)=>{
+      const word = q.options[optIdx];
+      const b = document.createElement("button");
+      b.className = "suspect";
+      b.setAttribute("aria-label", "용의자 " + (i+1) + "번: " + word);
+      b.innerHTML =
+        '<span class="num">'+(i+1)+'</span>' +
+        '<span class="spell">'+word+'</span>' +
+        '<span class="stamp caught">🔒 체포!</span>' +
+        '<span class="stamp x">아님</span>';
+      b.addEventListener("click", ()=> choose(b, word, q));
+      host.appendChild(b);
+    });
+  }
+
+  function choose(btnEl, word, q){
+    if(S.answered) return;
+    S.answered = true;
+    const correct = (word === q.answer);
+    const buttons = Array.from($("suspects").children);
+    buttons.forEach(b=> b.setAttribute("disabled","true"));
+
+    if(correct){
+      btnEl.classList.add("correct");
+      buttons.forEach(b=>{ if(b!==btnEl) b.classList.add("dim"); });
+      S.score+=1; S.streak+=1;
+      speak(q.word, 0.62);
+      const cheers = ["체포 성공! 🎉","딱 잡았다! 🔒","명탐정인데? ⭐","정답! 사건 해결 ✅"];
+      $("feedback").innerHTML =
+        '<div class="msg good">'+cheers[Math.floor(Math.random()*cheers.length)]+'</div>'+
+        '<div class="sub">'+q.emoji+' <b>'+q.answer+'</b> · '+q.hintKo+'</div>';
+      confetti(); checkRankUp();
+    } else {
+      btnEl.classList.add("wrong");
+      buttons.forEach(b=>{
+        const sp = b.querySelector(".spell").textContent;
+        if(sp === q.answer){ b.classList.add("correct"); }
+        else if(b!==btnEl){ b.classList.add("dim"); }
+      });
+      S.streak = 0;
+      speak(q.answer, 0.62);
+      $("feedback").innerHTML =
+        '<div class="msg bad">앗, 다시 들어볼까? 🔍</div>'+
+        '<div class="sub">정답은 '+q.emoji+' <b>'+q.answer+'</b> · '+q.hintKo+'</div>';
+    }
+    updateStatus();
+    const nb=$("nextBtn"); nb.classList.remove("hidden");
+    setTimeout(()=>{ try{ nb.focus(); }catch(e){} }, 50);
+  }
+
+  function updateStatus(){
+    $("scoreVal").textContent = S.score;
+    $("streakVal").textContent = S.streak + "🔥";
+    const r = rankFor(S.score);
+    $("rankFace").textContent = r.face;
+    $("rankName").textContent = r.name;
+    const prevMin=r.min, nextMin=nextRankMin(S.score);
+    const denom=Math.max(1, nextMin-prevMin);
+    const pct = nextMin===prevMin ? 100 : Math.min(100, Math.round(((S.score-prevMin)/denom)*100));
+    $("rankBar").style.width = pct + "%";
+  }
+
+  let lastRank = RANKS[0].name;
+  function checkRankUp(){
+    const r = rankFor(S.score);
+    if(r.name !== lastRank){
+      lastRank = r.name;
+      const banner=$("rankUp");
+      $("rankUpFace").textContent=r.face; $("rankUpName").textContent=r.name;
+      banner.classList.remove("show"); void banner.offsetWidth; banner.classList.add("show");
+    }
+  }
+
+  function confetti(){
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const emojis = ["🎉","⭐","🔍","🏅","✨","🟢","🔵","🟡"];
+    for(let i=0;i<26;i++){
+      const c=document.createElement("div");
+      c.className="confetti";
+      c.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      c.style.left=Math.random()*100+"vw";
+      const dur=1.6+Math.random()*1.3;
+      c.style.animation="fall "+dur+"s linear forwards";
+      c.style.fontSize=(14+Math.random()*16)+"px";
+      document.body.appendChild(c);
+      setTimeout(()=> c.remove(), dur*1000+100);
+    }
+  }
+
+  /* reveal the emoji + Korean meaning hint (also used as audio fallback) */
+  function revealHint(){
+    if(!S.current) return;
+    $("hintBox").innerHTML =
+      '<div class="hint-card"><span class="emo">'+S.current.emoji+'</span>'+
+      '<span class="mean">'+S.current.hintKo+'</span></div>';
+  }
+
+  /* ---------------- wiring ---------------- */
+  document.querySelectorAll(".focus").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".focus").forEach(b=> b.classList.remove("sel"));
+      btn.classList.add("sel");
+      S.focus = btn.getAttribute("data-focus");
+    });
+  });
+
+  $("startBtn").addEventListener("click", ()=>{
+    unlockSpeech();
+    S.score=0; S.streak=0; S.caseNo=0; S.recent=[]; S.queue=[]; lastRank=RANKS[0].name;
+    seedQueue(); fetchMore();
+    startEl.classList.add("hidden");
+    gameEl.classList.remove("hidden");
+    updateStatus();
+    nextQuestion();
+  });
+
+  $("homeBtn").addEventListener("click", ()=>{
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    gameEl.classList.add("hidden");
+    startEl.classList.remove("hidden");
+  });
+
+  $("soundBtn").addEventListener("click", ()=>{ if(S.current) speak(S.current.word, 0.9); });
+  $("slowBtn").addEventListener("click",  ()=>{ if(S.current) speak(S.current.word, 0.55); });
+  $("hintBtn").addEventListener("click", revealHint);
+  $("nextBtn").addEventListener("click", nextQuestion);
+
+})();
+</script>
+</body>
+</html>
