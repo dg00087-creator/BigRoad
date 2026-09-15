@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>도깨비와 곱셈 열쇠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --night:#151d3b;
+  --night-2:#25305e;
+  --dancheong-red:#d2452f;
+  --dancheong-green:#1f8f7e;
+  --dancheong-blue:#2a5fa8;
+  --lantern:#ffc44d;
+  --hanji:#f6ecd6;
+  --ink:#2a2118;
+}
+html,body{
+  width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
+  display:flex;align-items:center;justify-content:center;
+  background:#0c1026;color:var(--hanji);
+  font-family:"Jua","Apple SD Gothic Neo",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+html{position:fixed;inset:0}
+body{position:fixed;top:0;left:0;right:0;height:100%}
+@supports (height:100dvh){body{height:100dvh}}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+body,input,button{word-break:keep-all;line-break:strict}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lantern);outline-offset:2px}
+
+/* ---------- 무대 ---------- */
+#stage{
+  position:relative;
+  width:min(100dvw,calc(100dvh*16/9));
+  height:min(100dvh,calc(100dvw*9/16));
+  container-type:size;
+  overflow:hidden;
+  background:var(--night);
+  box-shadow:0 0 6cqw rgba(0,0,0,.6);
+}
+.bg{position:absolute;inset:0;transition:opacity .6s ease;}
+.bg::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 120%,rgba(255,196,77,.18),transparent 60%);
+}
+.bg-title{background:linear-gradient(#0d1330,#1b2450 60%,#2b2350)}
+.bg-s0{background:linear-gradient(#1a2148,#2b3566 70%,#3c3b63)}
+.bg-s1{background:linear-gradient(#171f44,#2a2f5e 70%,#4a3357)}
+.bg-s2{background:linear-gradient(#131a3d,#233066 65%,#2e4a66)}
+.bg-boss{background:linear-gradient(#080c20,#1d1230 60%,#3a1524)}
+
+/* 배경 소품 */
+.prop{position:absolute;pointer-events:none}
+.moon{right:7cqw;top:7cqh;width:9cqw;height:9cqw;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff6d8,#ffd77a 72%,#e8b45c 100%);
+  box-shadow:0 0 5cqw rgba(255,215,122,.55)}
+.floor{left:0;right:0;bottom:0;height:22cqh;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.star{position:absolute;width:.45cqw;height:.45cqw;border-radius:50%;background:#fff;opacity:.7}
+
+/* ---------- 상단 바 ---------- */
+.topbar{
+  position:absolute;top:0;left:0;right:0;height:11cqh;
+  display:flex;align-items:center;gap:1.4cqw;padding:0 2.2cqw;
+  background:linear-gradient(rgba(10,14,35,.85),transparent);z-index:20;
+}
+.tb-btn{
+  display:flex;align-items:center;gap:.6cqw;
+  font-size:2.4cqw;padding:.9cqh 1.6cqw;border-radius:2cqw;
+  background:rgba(246,236,214,.14);border:.25cqw solid rgba(246,236,214,.35);
+}
+.tb-btn:hover{background:rgba(246,236,214,.26)}
+.gauge{flex:1;max-width:38cqw;margin:0 auto;position:relative}
+.gauge-track{height:4.2cqh;border-radius:2.5cqw;background:rgba(0,0,0,.42);
+  border:.3cqw solid rgba(246,236,214,.4);overflow:hidden;position:relative}
+.gauge-fill{height:100%;width:0%;border-radius:2.5cqw;
+  background:linear-gradient(90deg,var(--dancheong-green),var(--lantern));
+  transition:width .45s cubic-bezier(.2,.8,.3,1)}
+.gauge-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:2.2cqw;text-shadow:0 .2cqw .4cqw rgba(0,0,0,.8)}
+.dan-pill{font-size:2.4cqw;padding:.9cqh 1.8cqw;border-radius:2cqw;
+  background:var(--dancheong-red);border:.25cqw solid rgba(255,255,255,.35)}
+
+/* ---------- 캐릭터 ---------- */
+.charwrap{position:absolute;bottom:20cqh;z-index:8;transition:transform .5s ease,opacity .4s ease}
+.charwrap svg{display:block;width:100%;height:auto;filter:drop-shadow(0 1cqh 1.2cqw rgba(0,0,0,.5))}
+#childWrap{left:5cqw;width:19cqw}
+#dokWrap{right:5cqw;width:22cqw}
+.bob{animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6cqh)}}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-1.4cqw) rotate(-3deg)}
+  50%{transform:translateX(1.4cqw) rotate(3deg)}80%{transform:translateX(-.8cqw)}}
+.mood-hide{display:none}
+.hidden{display:none !important}
+[hidden]{display:none !important}
+
+/* 말풍선 */
+.bubble{
+  position:absolute;z-index:12;max-width:34cqw;
+  font-family:"Gaegu","Apple SD Gothic Neo",sans-serif;font-weight:700;
+  font-size:3.1cqw;line-height:1.35;color:var(--ink);
+  background:var(--hanji);padding:1.8cqh 2.2cqw;border-radius:2.4cqw;
+  box-shadow:0 1cqh 1.6cqw rgba(0,0,0,.45);
+  opacity:0;transform:translateY(1.2cqh) scale(.94);pointer-events:none;
+  transition:opacity .28s ease,transform .28s ease;
+}
+.bubble.show{opacity:1;transform:none}
+.bubble::after{content:"";position:absolute;bottom:-1.6cqh;width:0;height:0;
+  border:1.7cqh solid transparent;border-top-color:var(--hanji);border-bottom:0}
+#childBubble{left:3cqw;bottom:48cqh}
+#childBubble::after{left:6cqw}
+#dokBubble{right:3cqw;bottom:52cqh;background:#ffe2b0}
+#dokBubble::after{right:6cqw;border-top-color:#ffe2b0}
+.tap-hint{position:absolute;bottom:2.5cqh;left:50%;transform:translateX(-50%);
+  font-size:2.3cqw;opacity:.75;z-index:12;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+
+/* ---------- 문제판 ---------- */
+#playArea{position:absolute;inset:0;z-index:10;pointer-events:none}
+#playArea.active{pointer-events:auto}
+.lockbox{
+  position:absolute;left:50%;top:15cqh;transform:translateX(-50%);
+  display:flex;align-items:center;gap:1.6cqw;
+  background:rgba(12,16,38,.72);border:.4cqw solid var(--lantern);
+  border-radius:3cqw;padding:2.2cqh 3cqw;
+  box-shadow:0 1.2cqh 2cqw rgba(0,0,0,.5);
+}
+.q-text{font-size:7cqw;letter-spacing:.2cqw;color:var(--hanji);text-shadow:0 .3cqw .6cqw rgba(0,0,0,.6)}
+.slot{
+  width:11cqw;height:11cqw;border-radius:2.2cqw;
+  border:.55cqw dashed rgba(246,236,214,.65);
+  background:rgba(255,196,77,.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:6cqw;color:var(--lantern);transition:transform .2s,background .2s,border-color .2s;
+}
+.slot.over{background:rgba(255,196,77,.34);border-color:var(--lantern);transform:scale(1.08)}
+.slot.filled{border-style:solid;background:rgba(31,143,126,.55);color:#fff}
+
+.tiles{
+  position:absolute;left:50%;bottom:4cqh;transform:translateX(-50%);
+  display:flex;gap:2.4cqw;align-items:flex-end;
+}
+.tile{
+  width:13cqw;height:13cqw;border-radius:2.4cqw;
+  background:linear-gradient(#f7efdc,#e3cfa4);
+  color:var(--ink);font-size:6.2cqw;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1cqh 0 #b9975f,0 1.4cqh 1.6cqw rgba(0,0,0,.45);
+  touch-action:none;user-select:none;cursor:grab;
+  transition:transform .18s ease,opacity .2s ease;
+}
+.tile:hover{transform:translateY(-.8cqh)}
+.tile.dragging{cursor:grabbing;z-index:60;transform:scale(1.12) rotate(-3deg);box-shadow:0 2cqh 2.4cqw rgba(0,0,0,.6)}
+.tile.gone{opacity:0;transform:scale(.4);pointer-events:none}
+.tile.wrong{animation:shake .45s}
+
+.hintbar{position:absolute;left:50%;top:37cqh;transform:translateX(-50%);
+  font-family:"Gaegu",sans-serif;font-weight:700;font-size:2.7cqw;
+  max-width:72cqw;text-align:center;white-space:nowrap;
+  background:rgba(42,95,168,.92);padding:.9cqh 2.2cqw;border-radius:2cqw;
+  box-shadow:0 .6cqh 1cqw rgba(0,0,0,.4);
+  opacity:0;transition:opacity .3s}
+.hintbar.show{opacity:1}
+
+/* ---------- 화면 전환 / 오버레이 ---------- */
+.screen{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1.9cqh;text-align:center;padding:2.5cqh 6cqw}
+.screen.hidden{display:none}
+.veil{background:rgba(9,12,30,.88)}
+
+.title-main{font-size:6.4cqw;line-height:1.05;color:var(--lantern);
+  text-shadow:0 .6cqw 0 #8a4b1c,0 1.4cqh 2cqw rgba(0,0,0,.6)}
+.title-sub{font-family:"Gaegu",sans-serif;font-weight:700;font-size:2.5cqw;opacity:.9}
+.maker{font-size:2.3cqw;background:var(--dancheong-red);padding:.9cqh 2.6cqw;border-radius:2.4cqw;
+  border:.3cqw solid rgba(255,255,255,.4)}
+.name-row{display:flex;align-items:center;gap:1.4cqw}
+.name-row input{
+  font-family:"Jua",sans-serif;font-size:2.7cqw;width:21cqw;text-align:center;
+  padding:.8cqh 1.2cqw;border-radius:1.8cqw;border:.35cqw solid rgba(246,236,214,.5);
+  background:rgba(246,236,214,.95);color:var(--ink)
+}
+.dan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw}
+.dan-btn{
+  width:11cqw;height:8.2cqh;border-radius:2cqw;font-size:3.4cqw;
+  background:linear-gradient(var(--dancheong-blue),#1c3f75);
+  border:.3cqw solid rgba(246,236,214,.45);
+  box-shadow:0 .9cqh 0 rgba(0,0,0,.4);
+}
+.dan-btn:hover{transform:translateY(-.6cqh)}
+.dan-btn.sel{background:linear-gradient(var(--dancheong-green),#12695c);outline:.45cqw solid var(--lantern)}
+.go-btn{
+  font-size:3.4cqw;padding:1.3cqh 4cqw;border-radius:2.6cqw;
+  background:linear-gradient(var(--lantern),#e09a1f);color:#3a2408;
+  box-shadow:0 1.1cqh 0 #9c6a12,0 1.4cqh 2cqw rgba(0,0,0,.5);
+}
+.go-btn:hover{transform:translateY(-.7cqh)}
+.go-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+.scene-card{font-size:5cqw;color:var(--hanji)}
+.scene-sub{font-family:"Gaegu",sans-serif;font-weight:700;font-size:2.8cqw;opacity:.85}
+
+.ending-name{font-size:5.6cqw;color:var(--lantern)}
+.ending-line{font-family:"Gaegu",sans-serif;font-weight:700;font-size:2.9cqw;max-width:72cqw;line-height:1.5}
+.score-row{display:flex;gap:2.4cqw;font-size:2.5cqw}
+.score-chip{background:rgba(246,236,214,.16);border:.25cqw solid rgba(246,236,214,.35);
+  padding:1cqh 2.4cqw;border-radius:2cqw}
+
+/* 보스 */
+#bossWrap{position:absolute;right:2cqw;bottom:17cqh;width:27cqw;z-index:7}
+#bossWrap svg{width:100%;height:auto;filter:drop-shadow(0 1.4cqh 2cqw rgba(0,0,0,.6))}
+.boss-hit{animation:bosshit .5s}
+@keyframes bosshit{0%{filter:brightness(2.6)}40%{transform:translateX(-2cqw) rotate(-4deg)}
+  70%{transform:translateX(1.6cqw) rotate(3deg)}100%{filter:none}}
+.boss-down{transition:transform 1s ease,opacity 1s ease;transform:translateY(16cqh) rotate(24deg);opacity:0}
+
+/* 효과 */
+.spark{position:absolute;border-radius:50%;pointer-events:none;z-index:50;
+  animation:spark .85s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:45}
+.flash.on{animation:flash .35s ease-out}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+
+/* 회전 안내 */
+#rotate{position:fixed;inset:0;z-index:99;background:#0c1026;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:6vw;text-align:center}
+#rotate .ricon{font-size:16vw;animation:turn 2.2s ease-in-out infinite}
+#rotate p{font-size:5vw;line-height:1.5}
+@keyframes turn{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:flex}}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <div class="bg bg-title" id="bg"></div>
+  <div class="prop moon" id="moon"></div>
+  <div class="prop floor"></div>
+  <div id="starfield"></div>
+
+  <!-- 상단 바 -->
+  <header class="topbar hidden" id="topbar">
+    <button class="tb-btn" id="btnBack">◀ 단 고르기</button>
+    <div class="gauge">
+      <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+      <span class="gauge-label" id="gaugeLabel">열쇠 0 / 3</span>
+    </div>
+    <button class="tb-btn" id="btnSound" aria-pressed="true">🔔 소리</button>
+    <span class="dan-pill" id="danPill">2단</span>
+  </header>
+
+  <!-- 아이 -->
+  <div class="charwrap bob" id="childWrap" hidden>
+    <svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="아이">
+      <ellipse cx="100" cy="250" rx="52" ry="9" fill="rgba(0,0,0,.35)"/>
+      <path d="M58 250 L64 168 H136 L142 250 Z" fill="#1f8f7e"/>
+      <path d="M100 168 L100 250" stroke="#16705f" stroke-width="4"/>
+      <path d="M64 172 Q100 196 136 172 L136 168 H64 Z" fill="#17796a"/>
+      <path d="M92 176 q8 22 -6 40 q18 -6 24 -40 z" fill="#d2452f"/>
+      <rect x="40" y="176" width="22" height="58" rx="11" fill="#1f8f7e"/>
+      <rect x="138" y="176" width="22" height="58" rx="11" fill="#1f8f7e"/>
+      <circle cx="51" cy="238" r="12" fill="#ffe0bd"/><circle cx="149" cy="238" r="12" fill="#ffe0bd"/>
+      <path d="M100 44 c40 0 58 26 58 60 c0 34 -26 58 -58 58 c-32 0 -58 -24 -58 -58 c0 -34 18 -60 58 -60 z" fill="#ffe0bd"/>
+      <path d="M100 30 c44 0 64 30 62 66 c-6 -20 -16 -30 -30 -34 c-14 12 -50 16 -70 4 c-8 8 -12 18 -14 30 c-6 -36 8 -66 52 -66 z" fill="#2c2418"/>
+      <g class="mood" data-mood="normal">
+        <circle cx="80" cy="102" r="7" fill="#2c2418"/><circle cx="120" cy="102" r="7" fill="#2c2418"/>
+        <circle cx="82" cy="99" r="2.4" fill="#fff"/><circle cx="122" cy="99" r="2.4" fill="#fff"/>
+        <path d="M88 124 q12 10 24 0" stroke="#2c2418" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="mood mood-hide" data-mood="happy">
+        <path d="M72 102 q8 -10 16 0" stroke="#2c2418" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M112 102 q8 -10 16 0" stroke="#2c2418" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M84 120 q16 20 32 0 z" fill="#b8392a"/>
+      </g>
+      <g class="mood mood-hide" data-mood="think">
+        <circle cx="80" cy="104" r="6" fill="#2c2418"/><circle cx="120" cy="104" r="6" fill="#2c2418"/>
+        <path d="M70 88 q10 -6 20 -2" stroke="#2c2418" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M110 86 q10 -4 20 2" stroke="#2c2418" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M90 126 q10 -6 20 0" stroke="#2c2418" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>
+      <circle cx="68" cy="118" r="7" fill="#f7a48f" opacity=".6"/>
+      <circle cx="132" cy="118" r="7" fill="#f7a48f" opacity=".6"/>
+    </svg>
+  </div>
+
+  <!-- 도깨비 -->
+  <div class="charwrap bob" id="dokWrap" hidden>
+    <svg viewBox="0 0 220 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="도깨비">
+      <ellipse cx="110" cy="270" rx="58" ry="10" fill="rgba(0,0,0,.35)"/>
+      <path d="M150 150 l46 -34 a10 10 0 0 1 12 16 l-44 36 z" fill="#8a5a2b"/>
+      <rect x="182" y="96" width="30" height="34" rx="8" fill="#a06a33" transform="rotate(38 197 113)"/>
+      <path d="M66 266 L72 178 H148 L154 266 Z" fill="#2a5fa8"/>
+      <path d="M72 200 h76" stroke="#ffc44d" stroke-width="9"/>
+      <path d="M72 178 q38 20 76 0 v-6 H72 z" fill="#20487f"/>
+      <rect x="44" y="184" width="24" height="56" rx="12" fill="#c0392b"/>
+      <rect x="152" y="176" width="24" height="52" rx="12" fill="#c0392b" transform="rotate(-24 164 202)"/>
+      <path d="M110 54 c42 0 62 28 62 62 c0 36 -28 60 -62 60 c-34 0 -62 -24 -62 -60 c0 -34 20 -62 62 -62 z" fill="#d2452f"/>
+      <path d="M62 66 c-10 -22 -6 -40 2 -48 c10 10 22 24 26 40 z" fill="#f0e3c8"/>
+      <path d="M158 66 c10 -22 6 -40 -2 -48 c-10 10 -22 24 -26 40 z" fill="#f0e3c8"/>
+      <path d="M110 40 c-26 0 -46 10 -56 24 c26 -8 86 -8 112 0 c-10 -14 -30 -24 -56 -24 z" fill="#2c2418"/>
+      <g class="mood" data-mood="grin">
+        <circle cx="86" cy="106" r="11" fill="#fff"/><circle cx="134" cy="106" r="11" fill="#fff"/>
+        <circle cx="88" cy="107" r="5.5" fill="#1b1206"/><circle cx="132" cy="107" r="5.5" fill="#1b1206"/>
+        <path d="M82 138 q28 24 56 0 q-28 8 -56 0 z" fill="#5c1a12"/>
+        <path d="M92 141 l6 12 l6 -12 z" fill="#fff"/><path d="M118 141 l6 12 l6 -12 z" fill="#fff"/>
+      </g>
+      <g class="mood mood-hide" data-mood="angry">
+        <path d="M72 92 l26 12" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/>
+        <path d="M148 92 l-26 12" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="90" cy="112" r="8" fill="#1b1206"/><circle cx="130" cy="112" r="8" fill="#1b1206"/>
+        <path d="M84 148 q26 -18 52 0 q-26 -6 -52 0 z" fill="#5c1a12"/>
+      </g>
+      <g class="mood mood-hide" data-mood="down">
+        <path d="M78 100 l20 20 m0 -20 l-20 20" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/>
+        <path d="M122 100 l20 20 m0 -20 l-20 20" stroke="#2c2418" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="110" cy="146" rx="14" ry="10" fill="#5c1a12"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 보스 도깨비 -->
+  <div id="bossWrap" hidden>
+    <svg viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="큰 도깨비">
+      <ellipse cx="130" cy="290" rx="82" ry="12" fill="rgba(0,0,0,.45)"/>
+      <path d="M74 286 L82 172 H178 L186 286 Z" fill="#3c1f5e"/>
+      <path d="M82 200 h96" stroke="#ffc44d" stroke-width="12"/>
+      <path d="M34 190 l46 -14 8 26 -48 16 z" fill="#b8392a"/>
+      <path d="M226 190 l-46 -14 -8 26 48 16 z" fill="#b8392a"/>
+      <path d="M130 40 c52 0 78 34 78 76 c0 44 -34 74 -78 74 c-44 0 -78 -30 -78 -74 c0 -42 26 -76 78 -76 z" fill="#b8392a"/>
+      <path d="M66 52 c-14 -26 -10 -46 0 -56 c14 12 30 30 34 50 z" fill="#f0e3c8"/>
+      <path d="M194 52 c14 -26 10 -46 0 -56 c-14 12 -30 30 -34 50 z" fill="#f0e3c8"/>
+      <circle cx="100" cy="102" r="16" fill="#ffc44d"/><circle cx="160" cy="102" r="16" fill="#ffc44d"/>
+      <circle cx="103" cy="104" r="8" fill="#1b1206"/><circle cx="163" cy="104" r="8" fill="#1b1206"/>
+      <path d="M74 84 l34 14" stroke="#2c2418" stroke-width="8" stroke-linecap="round"/>
+      <path d="M186 84 l-34 14" stroke="#2c2418" stroke-width="8" stroke-linecap="round"/>
+      <path d="M92 146 q38 34 76 0 q-38 12 -76 0 z" fill="#4a120c"/>
+      <path d="M104 150 l8 18 l8 -18 z" fill="#fff"/><path d="M140 150 l8 18 l8 -18 z" fill="#fff"/>
+    </svg>
+  </div>
+
+  <div class="bubble" id="childBubble"></div>
+  <div class="bubble" id="dokBubble"></div>
+  <div class="tap-hint hidden" id="tapHint">화면을 톡 누르면 다음 이야기</div>
+
+  <!-- 문제 영역 -->
+  <div id="playArea">
+    <div class="lockbox hidden" id="lockbox">
+      <span class="q-text" id="qText">2 × 3 =</span>
+      <div class="slot" id="slot" role="button" tabindex="0" aria-label="정답 넣는 자리">?</div>
+    </div>
+    <div class="hintbar" id="hintbar"></div>
+    <div class="tiles hidden" id="tiles"></div>
+  </div>
+
+  <div class="flash" id="flash"></div>
+
+  <!-- 시작 화면 -->
+  <section class="screen" id="scrTitle">
+    <h1 class="title-main">도깨비와 곱셈 열쇠</h1>
+    <p class="title-sub">밤이 되자 도깨비가 구구단 숫자를 자물쇠에 가뒀어요.<br>곱셈 열쇠를 찾아 하나씩 열어 주세요.</p>
+    <div class="name-row">
+      <label for="nameIn" style="font-size:2.6cqw">이름</label>
+      <input id="nameIn" maxlength="6" placeholder="이름을 적어요" autocomplete="off">
+    </div>
+    <div class="dan-grid" id="danGrid"></div>
+    <button class="go-btn" id="btnStart" disabled>단을 골라 주세요</button>
+    <span class="maker">제작자: 꽃마을 공동체</span>
+  </section>
+
+  <!-- 장면 안내 -->
+  <section class="screen veil hidden" id="scrScene">
+    <h2 class="scene-card" id="sceneTitle"></h2>
+    <p class="scene-sub" id="sceneSub"></p>
+  </section>
+
+  <!-- 엔딩 -->
+  <section class="screen veil hidden" id="scrEnd">
+    <h2 class="ending-name" id="endName"></h2>
+    <p class="ending-line" id="endLine"></p>
+    <div class="score-row">
+      <span class="score-chip" id="chipRight"></span>
+      <span class="score-chip" id="chipTry"></span>
+    </div>
+    <button class="go-btn" id="btnAgain">다른 단도 해보기</button>
+    <span class="maker">제작자: 꽃마을 공동체</span>
+  </section>
+
+</div>
+
+<div id="rotate"><div class="ricon">📱</div><p>화면을 가로로 돌려 주세요</p></div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 소리 ---------- */
+let AC = null, soundOn = true;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } } 
+  if(AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(freq, dur, type, vol, delay){
+  if(!soundOn) return; const c = ac(); if(!c) return;
+  const t = c.currentTime + (delay||0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol||0.18, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+dur+0.05);
+}
+const sfx = {
+  right(){ [523,659,784].forEach((f,i)=>tone(f,.25,'triangle',.2,i*0.08)); },
+  wrong(){ tone(180,.22,'square',.14); tone(140,.28,'square',.12,.12); },
+  pick(){ tone(660,.09,'sine',.12); },
+  hit(){ tone(320,.14,'sawtooth',.16); tone(160,.3,'square',.14,.08); },
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,'triangle',.2,i*0.13)); },
+  voiceChild(){ tone(680 + Math.random()*170, .055, 'sine', .10); },
+  voiceDok(){ tone(180 + Math.random()*80, .07, 'square', .08); },
+  scene(){ [392,523].forEach((f,i)=>tone(f,.3,'sine',.14,i*0.12)); }
+};
+
+/* ---------- 상태 ---------- */
+const S = { dan:0, name:'', scene:0, queue:[], qi:0, gauge:0, need:3,
+            phase:'title', right:0, tries:0, firstTry:true, locked:true };
+
+const SCENES = [
+  { bg:'bg-s0', title:'1. 우리 교실', sub:'책상 위 숫자가 사라졌어요',
+    dok:'이 교실 숫자는 내가 가져갔다! 킥킥.', child:'괜찮아. 곱셈 열쇠를 찾으면 돼!' },
+  { bg:'bg-s1', title:'2. 사물함 복도', sub:'사물함마다 자물쇠가 걸렸어요',
+    dok:'복도 자물쇠는 더 어려울걸?', child:'뛰어 세기로 차근차근 찾아볼래.' },
+  { bg:'bg-s2', title:'3. 밤의 운동장', sub:'마지막 숫자들이 흩어졌어요',
+    dok:'여기까지 오다니… 제법인데.', child:'이제 거의 다 모았어!' },
+  { bg:'bg-boss', title:'4. 옥상 위 대결', sub:'큰 도깨비가 나타났어요',
+    dok:'내 기운을 다섯 번 꺾어 보거라!', child:'{dan}단은 이제 자신 있어!' }
+];
+
+/* ---------- 유틸 ---------- */
+const rnd = n => Math.floor(Math.random()*n);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function setMood(wrapId, mood){
+  const w = $(wrapId); if(!w) return;
+  w.querySelectorAll('.mood').forEach(g=>g.classList.toggle('mood-hide', g.dataset.mood!==mood));
+}
+function hasJong(ch){
+  const c = ch.charCodeAt(0);
+  if(c<0xAC00||c>0xD7A3) return false;
+  return (c-0xAC00)%28 !== 0;
+}
+function josa(name, withJong, without){
+  if(!name) return without;
+  return hasJong(name[name.length-1]) ? withJong : without;
+}
+let typeTimer = null, hideTimer = null, typing = null;
+function tokenize(t){
+  const out = []; let i = 0;
+  while(i < t.length){
+    if(t.startsWith('<br>', i)){ out.push('<br>'); i += 4; }
+    else { out.push(t[i]); i++; }
+  }
+  return out;
+}
+function stopTyping(){
+  if(typeTimer){ clearInterval(typeTimer); typeTimer = null; }
+}
+function finishTyping(){
+  if(!typing) return;
+  stopTyping();
+  typing.el.innerHTML = typing.text;
+  const ms = typing.ms, el = typing.el;
+  typing = null;
+  if(ms){ clearTimeout(hideTimer); hideTimer = setTimeout(()=>el.classList.remove('show'), ms); }
+}
+function say(which, text, ms){
+  const b = $(which==='child' ? 'childBubble' : 'dokBubble');
+  const voice = which==='child' ? sfx.voiceChild : sfx.voiceDok;
+  stopTyping(); clearTimeout(hideTimer);
+  b.innerHTML = ''; b.classList.add('show');
+  const toks = tokenize(text);
+  typing = { el:b, text, ms };
+  let i = 0;
+  ac();
+  typeTimer = setInterval(()=>{
+    const ch = toks[i];
+    b.innerHTML += ch;
+    if(ch !== '<br>' && ch !== ' ' && i % 2 === 0) voice();
+    i++;
+    if(i >= toks.length) finishTyping();
+  }, 52);
+}
+function hush(){
+  stopTyping(); clearTimeout(hideTimer); typing = null;
+  $('childBubble').classList.remove('show'); $('dokBubble').classList.remove('show');
+}
+
+function sparks(x, y, color){
+  for(let i=0;i<14;i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const size = 4 + rnd(8);
+    const ang = Math.random()*Math.PI*2, dist = 40 + Math.random()*90;
+    s.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${color};` +
+      `--dx:${Math.cos(ang)*dist}px;--dy:${Math.sin(ang)*dist}px`;
+    stage.appendChild(s);
+    setTimeout(()=>s.remove(), 900);
+  }
+}
+function flash(){ const f=$('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+
+function makeStars(){
+  const box = $('starfield');
+  for(let i=0;i<46;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = (Math.random()*100)+'%';
+    s.style.top = (Math.random()*58)+'%';
+    s.style.opacity = (.25+Math.random()*.6).toFixed(2);
+    box.appendChild(s);
+  }
+}
+
+/* ---------- 시작 화면 ---------- */
+function buildTitle(){
+  const grid = $('danGrid');
+  for(let d=2; d<=9; d++){
+    const b = document.createElement('button');
+    b.className = 'dan-btn'; b.textContent = d + '단'; b.dataset.dan = d;
+    b.addEventListener('click', ()=>{
+      grid.querySelectorAll('.dan-btn').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); S.dan = d; sfx.pick();
+      const go = $('btnStart'); go.disabled = false; go.textContent = d + '단 열쇠 찾으러 가기';
+    });
+    grid.appendChild(b);
+  }
+  $('btnStart').addEventListener('click', start);
+  $('nameIn').addEventListener('keydown', e => { if(e.key==='Enter' && !$('btnStart').disabled) start(); });
+}
+
+function start(){
+  ac();
+  S.name = ($('nameIn').value || '').trim();
+  S.scene = -1; S.right = 0; S.tries = 0;
+  $('scrTitle').classList.add('hidden');
+  $('topbar').classList.remove('hidden');
+  $('danPill').textContent = S.dan + '단';
+  $('childWrap').hidden = false; $('dokWrap').hidden = false;
+  nextScene();
+}
+
+/* ---------- 장면 ---------- */
+function nextScene(){
+  S.scene++;
+  if(S.scene >= SCENES.length){ ending(); return; }
+  const sc = SCENES[S.scene];
+  const isBoss = S.scene === 3;
+  S.need = isBoss ? 5 : 3;
+  S.gauge = 0;
+  S.queue = buildQueue(isBoss);
+  S.qi = 0;
+
+  $('bg').className = 'bg ' + sc.bg;
+  $('sceneTitle').textContent = sc.title;
+  $('sceneSub').textContent = sc.sub;
+  $('scrScene').classList.remove('hidden');
+  sfx.scene();
+  updateGauge();
+
+  $('bossWrap').hidden = !isBoss;
+  $('bossWrap').classList.remove('boss-down');
+  $('dokWrap').hidden = isBoss;
+  if(isBoss) $('childWrap').style.left = '5cqw';
+
+  setTimeout(()=>{
+    $('scrScene').classList.add('hidden');
+    dialogue(sc, isBoss);
+  }, 1700);
+}
+
+let dialogueHandler = null;
+function endDialogue(){
+  if(dialogueHandler){ stage.removeEventListener('pointerdown', dialogueHandler); dialogueHandler = null; }
+  $('tapHint').classList.add('hidden');
+}
+function dialogue(sc, isBoss){
+  endDialogue();
+  setMood('dokWrap','grin'); setMood('childWrap','think');
+  say('dok', sc.dok.replace('{dan}', S.dan));
+  $('tapHint').classList.remove('hidden');
+  let step = 0;
+  dialogueHandler = (ev) => {
+    if(ev.target.closest && ev.target.closest('.topbar')) return;
+    if(typeTimer){ finishTyping(); return; }
+    step++;
+    if(step === 1){
+      hush();
+      setTimeout(()=>say('child', sc.child.replace('{dan}', S.dan)), 180);
+    } else {
+      hush(); endDialogue(); askQuestion();
+    }
+  };
+  stage.addEventListener('pointerdown', dialogueHandler);
+}
+
+/* ---------- 문제 만들기 ---------- */
+function buildQueue(isBoss){
+  const fresh = () => { const a=[]; for(let m=1;m<=9;m++) a.push(m); return shuffle(a); };
+  if(isBoss) return fresh().slice(0,5);
+  if(S.scene === 0 || !S.pool) S.pool = fresh();
+  return S.pool.slice(S.scene*3, S.scene*3+3);
+}
+
+function options(answer, m){
+  const set = new Set([answer]);
+  const pri = [ S.dan*(m+1), S.dan*(m-1), S.dan*(m+2), S.dan*(m-2),
+                answer+1, answer-1, answer+2, answer-2, answer+10 ];
+  for(const c of pri){ if(c>0 && !set.has(c) && set.size<3) set.add(c); }
+  let g = 3;
+  while(set.size<3){ if(answer+g>0) set.add(answer+g); g++; }
+  return shuffle([...set]);
+}
+
+function askQuestion(){
+  if(S.qi >= S.queue.length){ nextScene(); return; }
+  const m = S.queue[S.qi];
+  const ans = S.dan * m;
+  S.answer = ans; S.firstTry = true;
+  $('qText').textContent = `${S.dan} × ${m} =`;
+  const slot = $('slot');
+  slot.textContent = '?'; slot.className = 'slot';
+  $('lockbox').classList.remove('hidden');
+  $('hintbar').classList.remove('show');
+
+  const box = $('tiles');
+  box.innerHTML = '';
+  options(ans, m).forEach(v=>{
+    const t = document.createElement('button');
+    t.className = 'tile'; t.textContent = v; t.dataset.val = v;
+    t.setAttribute('aria-label', v + ' 넣기');
+    attachDrag(t);
+    box.appendChild(t);
+  });
+  box.classList.remove('hidden');
+  $('playArea').classList.add('active');
+  setMood('childWrap','think');
+  S.locked = false;
+}
+
+/* ---------- 끌어 놓기 ---------- */
+let drag = null;
+function overSlot(x, y){
+  const r = $('slot').getBoundingClientRect();
+  const pad = r.width * 0.45;
+  return x > r.left-pad && x < r.right+pad && y > r.top-pad && y < r.bottom+pad;
+}
+function flyIntoSlot(tile, done){
+  const tr = tile.getBoundingClientRect(), sr = $('slot').getBoundingClientRect();
+  const dx = (sr.left + sr.width/2) - (tr.left + tr.width/2);
+  const dy = (sr.top + sr.height/2) - (tr.top + tr.height/2);
+  tile.style.transition = 'transform .24s ease-in, opacity .24s ease-in';
+  tile.style.transform = `translate(${dx}px,${dy}px) scale(.5)`;
+  tile.style.opacity = '0';
+  setTimeout(done, 230);
+}
+function attachDrag(tile){
+  tile.addEventListener('pointerdown', e=>{
+    if(S.locked) return;
+    e.preventDefault(); ac();
+    tile.setPointerCapture(e.pointerId);
+    drag = { tile, id:e.pointerId, sx:e.clientX, sy:e.clientY, moved:false };
+    tile.classList.add('dragging');
+  });
+  tile.addEventListener('pointermove', e=>{
+    if(!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if(Math.abs(dx) > 6 || Math.abs(dy) > 6) drag.moved = true;
+    tile.style.transform = `translate(${dx}px,${dy}px) scale(1.12) rotate(-3deg)`;
+    $('slot').classList.toggle('over', overSlot(e.clientX, e.clientY));
+  });
+  tile.addEventListener('pointerup', e=>{
+    if(!drag || drag.id !== e.pointerId) return;
+    const t = drag.tile, moved = drag.moved, hit = overSlot(e.clientX, e.clientY);
+    drag = null;
+    t.classList.remove('dragging');
+    $('slot').classList.remove('over');
+    t.style.transform = '';
+    if(moved && !hit) return;   /* 엉뚱한 곳에 놓으면 제자리로 */
+    submit(t);                  /* 톡 누르기 = 바로 제출 */
+  });
+  tile.addEventListener('keydown', e=>{
+    if(S.locked) return;
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); submit(tile); }
+  });
+  tile.addEventListener('pointercancel', e=>{
+    if(!drag || drag.id !== e.pointerId) return;
+    drag.tile.classList.remove('dragging'); drag.tile.style.transform = '';
+    $('slot').classList.remove('over'); drag = null;
+  });
+}
+
+/* ---------- 채점 ---------- */
+function submit(tile){
+  if(S.locked) return;
+  const val = Number(tile.dataset.val);
+  S.tries++;
+
+  if(val !== S.answer){
+    S.firstTry = false;
+    sfx.wrong();
+    tile.classList.remove('wrong'); void tile.offsetWidth; tile.classList.add('wrong');
+    setMood('dokWrap','grin'); setMood('childWrap','normal');
+    showHint();
+    return;
+  }
+
+  S.locked = true;
+  if(S.firstTry) S.right++;
+  $('hintbar').classList.remove('show');
+  flyIntoSlot(tile, ()=>{
+    const slot = $('slot');
+    slot.textContent = val; slot.classList.add('filled');
+    const r = slot.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    sparks(r.left - sr.left + r.width/2, r.top - sr.top + r.height/2, '#ffc44d');
+    setMood('childWrap','happy');
+
+    if(S.scene === 3){
+      sfx.hit(); flash();
+      const bw = $('bossWrap');
+      bw.classList.remove('boss-hit'); void bw.offsetWidth; bw.classList.add('boss-hit');
+      say('child', ['좋았어!','통했다!','하나 더!','이제 얼마 안 남았어!'][rnd(4)], 1200);
+    } else {
+      sfx.right();
+      setMood('dokWrap','angry');
+      say('dok', ['어라?','제법이군.','열쇠를 빼앗겼다!','흠칫!'][rnd(4)], 1200);
+    }
+
+    S.gauge++; updateGauge(); S.qi++;
+    setTimeout(()=>{
+      $('tiles').classList.add('hidden');
+      $('lockbox').classList.add('hidden');
+      hush();
+      if(S.gauge >= S.need){ sceneClear(); }
+      else { setTimeout(askQuestion, 350); }
+    }, 1100);
+  });
+}
+
+function showHint(){
+  const m = S.queue[S.qi];
+  const h = $('hintbar');
+  if(m <= 5){
+    const steps = [];
+    for(let i=1; i<=m; i++) steps.push(S.dan*i);
+    h.textContent = '뛰어 세기: ' + steps.join(' · ');
+  } else {
+    h.textContent = `${S.dan} × ${m-1} = ${S.dan*(m-1)}, 여기에 ${S.dan}을 더해요`;
+  }
+  h.classList.add('show');
+}
+
+function updateGauge(){
+  const pct = Math.min(100, (S.gauge / S.need) * 100);
+  $('gaugeFill').style.width = pct + '%';
+  $('gaugeLabel').textContent = S.scene === 3
+    ? `도깨비 기운 ${S.gauge} / ${S.need}`
+    : `열쇠 ${S.gauge} / ${S.need}`;
+}
+
+function sceneClear(){
+  $('playArea').classList.remove('active');
+  if(S.scene === 3){
+    setMood('childWrap','happy');
+    $('bossWrap').classList.add('boss-down');
+    sfx.win(); flash();
+    say('child', '도깨비야, 이제 그만 돌아가!', 1800);
+    setTimeout(nextScene, 2200);
+  } else {
+    setMood('childWrap','happy'); setMood('dokWrap','angry');
+    say('child', `${S.dan}단 열쇠 ${S.need}개를 모았어!`, 1500);
+    setTimeout(nextScene, 1700);
+  }
+}
+
+/* ---------- 엔딩 ---------- */
+function ending(){
+  $('topbar').classList.add('hidden');
+  $('lockbox').classList.add('hidden');
+  $('tiles').classList.add('hidden');
+  $('bossWrap').hidden = true;
+  $('dokWrap').hidden = true;
+  hush();
+  $('bg').className = 'bg bg-s2';
+  const nm = S.name || '친구';
+  $('endName').textContent = `${nm}${josa(nm,'은','는')} ${S.dan}단 지킴이!`;
+  $('endLine').innerHTML =
+    `자물쇠가 모두 열리고 숫자들이 제자리로 돌아왔어요.<br>` +
+    `도깨비도 ${nm}${josa(nm,'이','가')} 외운 ${S.dan}단에 두 손을 들었답니다.`;
+  $('chipRight').textContent = `한 번에 맞힌 문제 ${S.right} / 14`;
+  $('chipTry').textContent = `열쇠를 넣어 본 횟수 ${S.tries}번`;
+  $('scrEnd').classList.remove('hidden');
+  sfx.win();
+  const sr = stage.getBoundingClientRect();
+  let n = 0;
+  const party = setInterval(()=>{
+    sparks(Math.random()*sr.width, sr.height*0.25 + Math.random()*sr.height*0.4,
+      ['#ffc44d','#1f8f7e','#d2452f','#f6ecd6'][rnd(4)]);
+    if(++n > 6) clearInterval(party);
+  }, 420);
+}
+
+/* ---------- 버튼 ---------- */
+$('btnBack').addEventListener('click', backToTitle);
+$('btnAgain').addEventListener('click', backToTitle);
+function backToTitle(){
+  S.locked = true; S.pool = null;
+  endDialogue(); hush();
+  $('scrEnd').classList.add('hidden');
+  $('scrScene').classList.add('hidden');
+  $('topbar').classList.add('hidden');
+  $('lockbox').classList.add('hidden');
+  $('tiles').classList.add('hidden');
+  $('hintbar').classList.remove('show');
+  $('tapHint').classList.add('hidden');
+  $('childWrap').hidden = true; $('dokWrap').hidden = true; $('bossWrap').hidden = true;
+  $('bg').className = 'bg bg-title';
+  $('scrTitle').classList.remove('hidden');
+  setMood('childWrap','normal'); setMood('dokWrap','grin');
+}
+$('btnSound').addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  $('btnSound').textContent = soundOn ? '🔔 소리' : '🔕 소리';
+  $('btnSound').setAttribute('aria-pressed', String(soundOn));
+  if(soundOn) sfx.pick();
+});
+
+/* 브라우저 소리 잠금 풀기 — 첫 조작 때 한 번 */
+['pointerdown','touchstart','keydown'].forEach(ev=>
+  window.addEventListener(ev, function once(){ ac();
+    ['pointerdown','touchstart','keydown'].forEach(x=>window.removeEventListener(x, once));
+  }, { once:false }));
+
+makeStars();
+buildTitle();
+setMood('childWrap','normal');
+setMood('dokWrap','grin');
+})();
+</script>
+</body>
+</html>
